@@ -116,10 +116,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       <header className="sticky top-0 z-40 h-16 bg-[#0F0F10]/85 backdrop-blur-md border-b border-white/10 px-gutter-lg md:px-gutter-xl flex items-center justify-between">
         <div className="flex items-center gap-gutter-sm">
           <span className="w-8 h-8 rounded bg-[#EA580C] text-white inline-flex items-center justify-center font-headline text-title-md shadow-lg shadow-orange-600/30">
-            K
+            B
           </span>
           <span className="font-headline text-headline-md tracking-tight text-white">
-            Kenweb Studio
+            Beni Web Builder
           </span>
           <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-[#FB923C] border border-white/10">
             v2.5 PRO
@@ -270,7 +270,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
                 </div>
                 <span className="font-mono text-[11px] text-white/60">
-                  kenweb.studio / builder
+                  beniwebbuilder.app / studio
                 </span>
                 <span
                   className="px-2 py-0.5 rounded text-white font-mono text-[10px] transition-colors"
@@ -410,7 +410,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
             <div className="flex flex-col gap-gutter-xs max-w-2xl">
               <span className="font-mono text-mono-sm text-[#EA580C] uppercase tracking-wider">
-                Inside Kenweb Studio
+                Inside Beni Web Builder
               </span>
               <h2 className="font-headline text-headline-lg md:text-[34px] text-[#0F0F10]">
                 Explore Real App Screenshots Before You Sign Up
@@ -451,9 +451,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
             <div className="h-11 bg-[#0F0F10] text-white px-4 flex items-center justify-between text-[12px]">
               <div className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded bg-[#EA580C] inline-flex items-center justify-center font-headline text-[11px]">
-                  K
+                  B
                 </span>
-                <span className="font-headline font-semibold">Kenweb Studio</span>
+                <span className="font-headline font-semibold">Beni Web Builder</span>
                 <span className="text-white/40">/</span>
                 <span className="font-mono text-[#FB923C]">
                   {activeShot === 'builder'
@@ -648,7 +648,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
                 READY TO LAUNCH YOUR SITE?
               </span>
               <h2 className="font-headline text-headline-lg md:text-[32px] text-white">
-                Start Building Free with Kenweb Studio Today.
+                Start Building Free with Beni Web Builder Today.
               </h2>
               <p className="font-body text-body-md text-white/75">
                 Upload your logo, customize blocks, connect WhatsApp &amp; email forms, and export an organized ZIP ready for any web server.
@@ -666,7 +666,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
       </section>
 
       <footer className="mt-auto border-t border-white/10 bg-[#09090B] py-6 px-gutter-xl text-center font-body text-body-sm text-white/50">
-        © 2027 Kenweb Studio · Orange, White &amp; Black Edition · Offline Visual Website Builder
+        © 2027 Beni Web Builder · Visual Website Builder
       </footer>
     </div>
   );

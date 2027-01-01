@@ -24,7 +24,14 @@ function renderButtonsHtml(buttons: BlockButton[] | undefined, accent = '#006575
 function styleAttr(block: BlockInstance): string {
   const st = block.style || {};
   const parts: string[] = [];
-  if (st.bgColor) parts.push(`background:${st.bgColor}`);
+  if (st.bgImage) {
+    const op = Math.min(0.95, Math.max(0, (st.overlayOpacity ?? 45) / 100));
+    const ov = st.overlayColor || '#0F0F10';
+    parts.push(`background-image:linear-gradient(${ov}${Math.round(op * 255).toString(16).padStart(2, '0')},${ov}${Math.round(op * 255).toString(16).padStart(2, '0')}),url('${st.bgImage}')`);
+    parts.push('background-size:cover;background-position:center');
+  } else if (st.bgColor) {
+    parts.push(`background:${st.bgColor}`);
+  }
   if (st.textColor) parts.push(`color:${st.textColor}`);
   if (st.paddingY != null) parts.push(`padding-top:${st.paddingY}px;padding-bottom:${st.paddingY}px`);
   if (st.textAlign) parts.push(`text-align:${st.textAlign}`);

@@ -146,7 +146,7 @@ export const IconPickerModal: React.FC<IconPickerModalProps> = ({
               </span>
             </span>
             <div>
-              <h2 className="font-headline text-title-md leading-tight">Kenweb Icon Library</h2>
+              <h2 className="font-headline text-title-md leading-tight">Beni Icon Library</h2>
               <p className="font-body text-[12px] text-white/70">
                 Click any icon to replace, or delete this icon completely
               </p>

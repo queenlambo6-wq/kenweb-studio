@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { BlockButton, BlockInstance, BlockStyle, PageData } from '../types/studio';
-import { COLOR_PRESETS, createButton } from '../data/catalog';
+import { COLOR_PRESETS, createButton, WORKSPACE_IMAGES } from '../data/catalog';
 
 interface BlockInspectorProps {
   block: BlockInstance;
@@ -18,7 +18,25 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
   onClose,
 }) => {
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const bgImgInputRef = useRef<HTMLInputElement>(null);
   const style = block.style || {};
+
+  const handleBgImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onUpdateStyle(block.id, {
+          bgImage: reader.result,
+          overlayColor: style.overlayColor || '#0F0F10',
+          overlayOpacity: style.overlayOpacity ?? 55,
+          textColor: '#FFFFFF',
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
   const d = block.data;
 
   const isMenuOrFooter = block.category === 'Menu' || block.category === 'Footer';
@@ -309,15 +327,110 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               <div className="flex items-center gap-1.5 rounded border border-light-outline-variant p-1 bg-light-surface-container-low">
                 <input
                   type="color"
-                  value={style.accentColor || '#006575'}
+                  value={style.accentColor || '#EA580C'}
                   onChange={(e) => onUpdateStyle(block.id, { accentColor: e.target.value })}
                   className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
                 />
                 <span className="font-mono text-[10px] text-light-on-surface truncate">
-                  {(style.accentColor || '#006575').toUpperCase()}
+                  {(style.accentColor || '#EA580C').toUpperCase()}
                 </span>
               </div>
             </label>
+          </div>
+
+          {/* Photo Background + Overlay Color & Opacity */}
+          <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between">
+              <span className="font-body text-label-md text-light-on-surface">
+                Background Photo &amp; Opacity
+              </span>
+              {style.bgImage && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateStyle(block.id, { bgImage: '', overlayOpacity: 0 })}
+                  className="font-body text-[11px] text-light-error hover:underline"
+                >
+                  Clear Photo
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => bgImgInputRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-light-primary text-white font-body text-label-sm hover:bg-light-primary-container"
+              >
+                <span className="material-symbols-outlined text-[15px]">add_photo_alternate</span>
+                {style.bgImage ? 'Change BG Photo' : 'Upload BG Photo'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const idx = WORKSPACE_IMAGES.findIndex((w) => w.src === style.bgImage);
+                  const next = WORKSPACE_IMAGES[(idx + 1) % WORKSPACE_IMAGES.length];
+                  onUpdateStyle(block.id, {
+                    bgImage: next.src,
+                    overlayColor: style.overlayColor || '#0F0F10',
+                    overlayOpacity: style.overlayOpacity ?? 55,
+                    textColor: '#FFFFFF',
+                  });
+                }}
+                className="px-2.5 py-1.5 rounded border border-light-outline-variant bg-white text-light-on-surface font-body text-label-sm hover:border-light-primary"
+              >
+                Stock BG
+              </button>
+              <input
+                ref={bgImgInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleBgImageUpload}
+              />
+            </div>
+
+            <div className="grid grid-cols-12 gap-2 items-center">
+              <label className="col-span-5 flex flex-col gap-1">
+                <span className="font-body text-[11px] text-light-on-surface-variant">Overlay Color</span>
+                <div className="flex items-center gap-1.5 rounded border border-light-outline-variant p-1 bg-light-surface-container-low">
+                  <input
+                    type="color"
+                    value={style.overlayColor || '#0F0F10'}
+                    onChange={(e) =>
+                      onUpdateStyle(block.id, {
+                        overlayColor: e.target.value,
+                        overlayOpacity: style.overlayOpacity ?? 45,
+                      })
+                    }
+                    className="w-5 h-5 border-0 bg-transparent p-0 cursor-pointer"
+                  />
+                  <span className="font-mono text-[10px] truncate">
+                    {(style.overlayColor || '#0F0F10').toUpperCase()}
+                  </span>
+                </div>
+              </label>
+
+              <label className="col-span-7 flex flex-col gap-1">
+                <div className="flex items-center justify-between text-[11px] text-light-on-surface-variant">
+                  <span>Overlay Opacity</span>
+                  <span className="font-mono text-light-on-surface">{style.overlayOpacity ?? 0}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={95}
+                  step={5}
+                  value={style.overlayOpacity ?? 0}
+                  onChange={(e) =>
+                    onUpdateStyle(block.id, {
+                      overlayColor: style.overlayColor || '#0F0F10',
+                      overlayOpacity: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-[#EA580C]"
+                />
+              </label>
+            </div>
           </div>
         </section>
 

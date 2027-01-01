@@ -36,6 +36,7 @@ interface BuilderWorkspaceProps {
   onInsertBlock: (variant: BlockVariant) => void;
   onInsertUserBlock: (saved: SavedUserBlock) => void;
   onMoveBlock: (blockId: string, dir: -1 | 1) => void;
+  onReorderBlock: (fromBlockId: string, toBlockId: string) => void;
   onRemoveBlock: (blockId: string) => void;
   onSaveUserBlock: (block: BlockInstance) => void;
   onUpdateBlockStyle: (blockId: string, patch: Partial<BlockStyle>) => void;
@@ -62,6 +63,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
   onInsertBlock,
   onInsertUserBlock,
   onMoveBlock,
+  onReorderBlock,
   onRemoveBlock,
   onSaveUserBlock,
   onUpdateBlockStyle,
@@ -340,6 +342,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
                   isSelected={block.id === selectedBlockId}
                   onSelect={(id) => onSelectBlock(id)}
                   onMove={onMoveBlock}
+                  onReorder={onReorderBlock}
                   onRemove={onRemoveBlock}
                   onSaveUserBlock={onSaveUserBlock}
                   onUpdateData={onUpdateBlockData}

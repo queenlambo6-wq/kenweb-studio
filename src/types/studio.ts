@@ -122,6 +122,9 @@ export interface BlockButton {
 
 export interface BlockStyle {
   bgColor?: string;
+  bgImage?: string;
+  overlayColor?: string;
+  overlayOpacity?: number; // 0 to 95
   textColor?: string;
   accentColor?: string;
   paddingY?: number;

@@ -292,7 +292,7 @@ export const SeoPluginsView: React.FC<SeoPluginsViewProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="font-headline text-headline-lg text-light-on-surface">
-              Kenweb SEO Pro &amp; Plugins
+              Beni SEO Pro &amp; Plugins
             </h1>
             <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container">
               {backendSynced ? 'Backend Connected' : 'Local Engine'}

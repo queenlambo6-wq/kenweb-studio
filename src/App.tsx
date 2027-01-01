@@ -148,11 +148,11 @@ export default function App() {
   const navigateWithLoader = (nextView: StudioView, customLabel?: string) => {
     if (nextView === activeView && !customLabel) return;
     const labels: Record<StudioView, string> = {
-      builder: 'Opening Visual Builder...',
-      templates: 'Loading Template Gallery...',
+      builder: 'Opening Beni Visual Builder...',
+      templates: 'Loading Beni Templates...',
       assets: 'Opening Asset Vault...',
       blocks: 'Loading Block Library...',
-      seo: 'Running Kenweb SEO Pro...',
+      seo: 'Running Beni SEO Pro...',
       publishing: 'Preparing Publishing Suite...',
       admin: 'Loading Admin Control Panel...',
     };
@@ -205,11 +205,12 @@ export default function App() {
   const handleAuthSuccess = (account: UserAccount) => {
     localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(account));
     setAuthModal({ open: false, mode: 'login' });
-    setTransitionState({ visible: true, label: `Welcome, ${account.name} — Launching Studio...` });
+    setTransitionState({ visible: true, label: `Welcome, ${account.name} — Choose a Template or Blank Canvas...` });
     window.setTimeout(() => {
       setUser(account);
+      setActiveView('templates');
       setTransitionState({ visible: false, label: '' });
-    }, 450);
+    }, 520);
   };
 
   const handleSignOut = () => {
@@ -269,6 +270,18 @@ export default function App() {
       const next = [...blocks];
       const [item] = next.splice(idx, 1);
       next.splice(target, 0, item);
+      return next;
+    });
+  };
+
+  const handleReorderBlock = (fromBlockId: string, toBlockId: string) => {
+    mutateActivePageBlocks((blocks) => {
+      const fromIdx = blocks.findIndex((b) => b.id === fromBlockId);
+      const toIdx = blocks.findIndex((b) => b.id === toBlockId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return blocks;
+      const next = [...blocks];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
       return next;
     });
   };
@@ -446,6 +459,7 @@ export default function App() {
           onInsertBlock={handleInsertBlock}
           onInsertUserBlock={handleInsertUserBlock}
           onMoveBlock={handleMoveBlock}
+          onReorderBlock={handleReorderBlock}
           onRemoveBlock={(id) => {
             if (selectedBlockId === id) setSelectedBlockId(null);
             handleRemoveBlock(id);

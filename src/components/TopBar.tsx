@@ -92,10 +92,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             className="flex items-center gap-gutter-sm min-w-0 text-left"
           >
             <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-light-primary text-light-on-primary font-headline text-label-sm shrink-0 shadow-sm">
-              K
+              B
             </span>
             <span className="font-headline text-title-md text-light-on-surface whitespace-nowrap hidden sm:inline">
-              Kenweb
+              Beni Web Builder
             </span>
           </button>
 
@@ -108,7 +108,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {activeView === 'builder' && (
             <span className="hidden 2xl:inline-block font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded border border-light-outline-variant whitespace-nowrap">
-              {siteSlug}.kenweb.local/{activePageId}
+              {siteSlug}.beni.local/{activePageId}
             </span>
           )}
         </div>
@@ -325,7 +325,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <div className="flex items-center justify-between pb-2 border-b border-white/10">
               <span className="font-mono text-[11px] uppercase tracking-wider text-[#FB923C]">
-                Kenweb Studio Menu
+                Beni Web Builder Menu
               </span>
               <span className="font-body text-body-sm text-white/70">{user.name}</span>
             </div>

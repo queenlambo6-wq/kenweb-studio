@@ -100,7 +100,7 @@ export const TemplateGalleryView: React.FC<TemplateGalleryViewProps> = ({
         <div className="flex flex-col gap-gutter-xs">
           <div className="flex items-center gap-gutter-sm">
             <h1 className="font-headline text-headline-lg text-light-on-surface">
-              ThemeForest-Grade Template Marketplace
+              Choose a Template or Start Blank
             </h1>
             <span className="font-mono text-mono-sm px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container">
               {TEMPLATES.length} templates

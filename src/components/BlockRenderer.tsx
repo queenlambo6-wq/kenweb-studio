@@ -53,6 +53,7 @@ interface BlockRendererProps {
   isSelected: boolean;
   onSelect: (blockId: string) => void;
   onMove: (blockId: string, dir: -1 | 1) => void;
+  onReorder?: (fromBlockId: string, toBlockId: string) => void;
   onRemove: (blockId: string) => void;
   onSaveUserBlock: (block: BlockInstance) => void;
   onUpdateData: (blockId: string, patch: (prev: Record<string, any>) => Record<string, any>) => void;
@@ -69,6 +70,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   isSelected,
   onSelect,
   onMove,
+  onReorder,
   onRemove,
   onSaveUserBlock,
   onUpdateData,
@@ -79,6 +81,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   const st = block.style || {};
   const isCompact = viewport === 'mobile';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [dragOverBlock, setDragOverBlock] = useState(false);
   const [iconPicker, setIconPicker] = useState<{
     open: boolean;
     current: string;
@@ -259,6 +262,12 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
 
   const toolbar = !previewMode && (
     <div className="block-toolbar absolute top-2.5 right-2.5 z-20 flex items-center gap-gutter-xs bg-light-inverse-surface text-light-inverse-on-surface px-gutter-sm py-gutter-xs rounded border border-light-outline shadow-sm">
+      <span
+        title="Drag block to reorder"
+        className="material-symbols-outlined text-[16px] text-[#FB923C] cursor-grab active:cursor-grabbing"
+      >
+        drag_indicator
+      </span>
       <span className="font-mono text-mono-sm px-gutter-xs">{block.label}</span>
       <button
         type="button"
@@ -976,8 +985,28 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                     className="font-body text-body-md"
                   />
                   <div className="pt-gutter-sm border-t border-light-outline-variant">
-                    <div className="font-headline text-title-md">{q.author}</div>
-                    <div className="font-mono text-mono-sm text-light-on-surface-variant">{q.role}</div>
+                    <EditableText
+                      as="div"
+                      value={q.author}
+                      onChange={(v) => {
+                        const next = [...d.quotes];
+                        next[idx] = { ...next[idx], author: v };
+                        setField('quotes', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-title-md"
+                    />
+                    <EditableText
+                      as="div"
+                      value={q.role}
+                      onChange={(v) => {
+                        const next = [...d.quotes];
+                        next[idx] = { ...next[idx], role: v };
+                        setField('quotes', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-mono text-mono-sm text-light-on-surface-variant"
+                    />
                   </div>
                 </article>
               ))}
@@ -1451,11 +1480,11 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       <img src={m.image.src} alt={m.image.alt} className="w-12 h-12 object-cover" />
                     </button>
                     <div>
-                      <h3 className="font-headline text-title-md">{m.name}</h3>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">{m.role}</p>
+                      <EditableText as="h3" value={m.name} onChange={(v) => { const next = [...d.members]; next[idx] = { ...next[idx], name: v }; setField('members', next); }} previewMode={previewMode} className="font-headline text-title-md" />
+                      <EditableText as="p" value={m.role} onChange={(v) => { const next = [...d.members]; next[idx] = { ...next[idx], role: v }; setField('members', next); }} previewMode={previewMode} className="font-body text-body-sm text-light-on-surface-variant" />
                     </div>
                   </div>
-                  <p className="font-body text-body-md text-light-on-surface-variant">{m.bio}</p>
+                  <EditableText as="p" value={m.bio} onChange={(v) => { const next = [...d.members]; next[idx] = { ...next[idx], bio: v }; setField('members', next); }} previewMode={previewMode} className="font-body text-body-md text-light-on-surface-variant" />
                 </article>
               ))}
             </div>
@@ -1481,12 +1510,52 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                   } bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col justify-between gap-gutter-md`}
                 >
                   <div className="flex flex-col gap-gutter-xs">
-                    <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{tier.tag}</span>
-                    <h3 className="font-headline text-headline-md">{tier.name}</h3>
-                    <p className="font-headline text-headline-lg tabular-nums" style={{ color: accentColor }}>
-                      {tier.price}
-                    </p>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">{tier.desc}</p>
+                    <EditableText
+                      as="span"
+                      value={tier.tag}
+                      onChange={(v) => {
+                        const next = [...d.tiers];
+                        next[idx] = { ...next[idx], tag: v };
+                        setField('tiers', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-mono text-mono-sm"
+                      style={{ color: accentColor }}
+                    />
+                    <EditableText
+                      as="h3"
+                      value={tier.name}
+                      onChange={(v) => {
+                        const next = [...d.tiers];
+                        next[idx] = { ...next[idx], name: v };
+                        setField('tiers', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-headline-md"
+                    />
+                    <EditableText
+                      as="p"
+                      value={tier.price}
+                      onChange={(v) => {
+                        const next = [...d.tiers];
+                        next[idx] = { ...next[idx], price: v };
+                        setField('tiers', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-headline-lg tabular-nums"
+                      style={{ color: accentColor }}
+                    />
+                    <EditableText
+                      as="p"
+                      value={tier.desc}
+                      onChange={(v) => {
+                        const next = [...d.tiers];
+                        next[idx] = { ...next[idx], desc: v };
+                        setField('tiers', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-body text-body-sm text-light-on-surface-variant"
+                    />
                   </div>
                   <a
                     href="#contact"
@@ -1498,7 +1567,16 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                         : 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-md hover:border-light-primary'
                     }
                   >
-                    {tier.cta}
+                    <EditableText
+                      as="span"
+                      value={tier.cta}
+                      onChange={(v) => {
+                        const next = [...d.tiers];
+                        next[idx] = { ...next[idx], cta: v };
+                        setField('tiers', next);
+                      }}
+                      previewMode={previewMode}
+                    />
                   </a>
                 </article>
               ))}
@@ -1525,9 +1603,21 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                   previewMode={previewMode}
                   className="font-body text-body-md opacity-80"
                 />
-                <div className="pt-gutter-sm flex flex-col gap-gutter-xs font-mono text-mono-sm opacity-75">
-                  <span>{d.address}</span>
-                  <span>{d.email}</span>
+                <div className="pt-gutter-sm flex flex-col gap-gutter-xs font-mono text-mono-sm opacity-85">
+                  <EditableText
+                    as="span"
+                    value={d.address || '418 NW 11th Ave, Portland, OR'}
+                    onChange={(v) => setField('address', v)}
+                    previewMode={previewMode}
+                  />
+                  <EditableText
+                    as="span"
+                    value={d.recipientEmail || d.email || 'hello@mystudio.com'}
+                    onChange={(v) => {
+                      onUpdateData(block.id, (prev) => ({ ...prev, email: v, recipientEmail: v }));
+                    }}
+                    previewMode={previewMode}
+                  />
                 </div>
               </div>
               <form
@@ -1601,8 +1691,8 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </div>
             {d.copyright && (
               <footer className="mt-gutter-xl pt-gutter-lg border-t border-current/15 flex flex-wrap items-center justify-between gap-gutter-md font-body text-body-sm opacity-75">
-                <span>{d.copyright}</span>
-                <span>{d.footerLinks}</span>
+                <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} />
+                <EditableText as="span" value={d.footerLinks || 'Privacy · Terms'} onChange={(v) => setField('footerLinks', v)} previewMode={previewMode} />
               </footer>
             )}
           </div>
@@ -1710,9 +1800,13 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
           <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-2'} gap-gutter-lg items-center ${maxWidthClass}`}>
             <div className="flex flex-col gap-gutter-sm">
               <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
-              <p className="font-body text-body-md opacity-80">{d.address}</p>
-              <p className="font-mono text-mono-sm">{d.hours}</p>
-              <p className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.email} · {d.phone}</p>
+              <EditableText as="p" value={d.address} onChange={(v) => setField('address', v)} previewMode={previewMode} className="font-body text-body-md opacity-80" />
+              <EditableText as="p" value={d.hours} onChange={(v) => setField('hours', v)} previewMode={previewMode} className="font-mono text-mono-sm" />
+              <div className="flex flex-wrap gap-2 font-mono text-mono-sm" style={{ color: accentColor }}>
+                <EditableText as="span" value={d.email} onChange={(v) => setField('email', v)} previewMode={previewMode} />
+                <span>·</span>
+                <EditableText as="span" value={d.phone} onChange={(v) => setField('phone', v)} previewMode={previewMode} />
+              </div>
             </div>
             <div className="h-44 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant flex flex-col items-center justify-center gap-gutter-xs">
               <span className="material-symbols-outlined text-[28px]" style={{ color: accentColor }}>location_on</span>
@@ -1839,7 +1933,21 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
           <footer className={`px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md font-body text-body-sm ${maxWidthClass}`}>
             {renderBrandLogo(false)}
             <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} className="opacity-80" />
-            <span className="opacity-80">{(d.links || []).join(' · ')}</span>
+            <div className="flex flex-wrap items-center gap-3 opacity-85">
+              {(d.links || []).map((lnk: string, idx: number) => (
+                <EditableText
+                  key={idx}
+                  as="span"
+                  value={lnk}
+                  onChange={(v) => {
+                    const next = [...(d.links || [])];
+                    next[idx] = v;
+                    setField('links', next);
+                  }}
+                  previewMode={previewMode}
+                />
+              ))}
+            </div>
           </footer>
         );
 
@@ -1854,13 +1962,31 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
               <div className={`${isCompact ? '' : 'md:col-span-8'} grid grid-cols-2 sm:grid-cols-3 gap-gutter-lg`}>
                 {(d.columns || []).map((col: any, idx: number) => (
                   <div key={idx} className="flex flex-col gap-gutter-xs">
-                    <span className="font-headline text-label-md uppercase tracking-wider opacity-90">{col.title}</span>
+                    <EditableText
+                      as="span"
+                      value={col.title}
+                      onChange={(v) => {
+                        const next = structuredClone(d.columns || []);
+                        next[idx].title = v;
+                        setField('columns', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-label-md uppercase tracking-wider opacity-90"
+                    />
                     <ul className="flex flex-col gap-1 font-body text-body-sm opacity-75">
                       {(col.links || []).map((lnk: string, lidx: number) => (
                         <li key={lidx}>
-                          <a href="#top" onClick={(e) => !previewMode && e.preventDefault()} className="hover:underline">
-                            {lnk}
-                          </a>
+                          <EditableText
+                            as="span"
+                            value={lnk}
+                            onChange={(v) => {
+                              const next = structuredClone(d.columns || []);
+                              next[idx].links[lidx] = v;
+                              setField('columns', next);
+                            }}
+                            previewMode={previewMode}
+                            className="hover:underline"
+                          />
                         </li>
                       ))}
                     </ul>
@@ -1870,7 +1996,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </div>
             <div className="pt-gutter-md border-t border-current/15 flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm opacity-70">
               <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} />
-              <span>Built offline with Kenweb Studio</span>
+              <EditableText as="span" value={d.credit || 'Built with Beni Web Builder'} onChange={(v) => setField('credit', v)} previewMode={previewMode} />
             </div>
           </footer>
         );
@@ -1901,7 +2027,21 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </div>
             <div className="pt-gutter-md border-t border-white/15 flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm opacity-70">
               <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} />
-              <span>{(d.links || []).join(' · ')}</span>
+              <div className="flex flex-wrap items-center gap-3">
+                {(d.links || []).map((lnk: string, idx: number) => (
+                  <EditableText
+                    key={idx}
+                    as="span"
+                    value={lnk}
+                    onChange={(v) => {
+                      const next = [...(d.links || [])];
+                      next[idx] = v;
+                      setField('links', next);
+                    }}
+                    previewMode={previewMode}
+                  />
+                ))}
+              </div>
             </div>
           </footer>
         );
@@ -1926,18 +2066,61 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
     }
   };
 
+  const hasBgPhoto = Boolean(st.bgImage);
+  const overlayOp = Math.min(0.95, Math.max(0, (st.overlayOpacity ?? 0) / 100));
+
   return (
     <section
       id={block.anchorId}
+      draggable={!previewMode && Boolean(onReorder)}
+      onDragStart={(e) => {
+        if (previewMode) return;
+        e.dataTransfer.setData('text/beni-block-id', block.id);
+      }}
+      onDragOver={(e) => {
+        if (previewMode) return;
+        if (e.dataTransfer.types.includes('text/beni-block-id')) {
+          e.preventDefault();
+          setDragOverBlock(true);
+        }
+      }}
+      onDragLeave={() => setDragOverBlock(false)}
+      onDrop={(e) => {
+        setDragOverBlock(false);
+        const fromId = e.dataTransfer.getData('text/beni-block-id');
+        if (fromId && fromId !== block.id && onReorder) {
+          e.preventDefault();
+          e.stopPropagation();
+          onReorder(fromId, block.id);
+        }
+      }}
       style={sectionInlineStyle}
-      className={`canvas-block relative group border-b border-light-outline-variant last:border-b-0 transition-colors duration-state-change ${
+      className={`canvas-block relative group border-b border-light-outline-variant last:border-b-0 transition-colors duration-state-change overflow-hidden ${
         !previewMode && isSelected ? 'ring-2 ring-inset ring-brand-cyan' : ''
-      }`}
+      } ${dragOverBlock ? 'border-t-4 border-t-[#EA580C]' : ''}`}
       data-block-id={block.id}
       data-block-type={block.category}
     >
+      {hasBgPhoto && (
+        <img
+          src={st.bgImage}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        />
+      )}
+      {(hasBgPhoto || overlayOp > 0) && overlayOp > 0 && (
+        <div
+          aria-hidden="true"
+          style={{
+            backgroundColor: st.overlayColor || '#0F0F10',
+            opacity: overlayOp,
+          }}
+          className="absolute inset-0 pointer-events-none"
+        />
+      )}
       {toolbar}
-      {renderContent()}
+      <div className="relative z-10">{renderContent()}</div>
       <IconPickerModal
         isOpen={iconPicker.open}
         currentIcon={iconPicker.current}

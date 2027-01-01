@@ -197,7 +197,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         <div className="px-gutter-xl py-gutter-lg bg-light-inverse-surface text-light-inverse-on-surface flex items-center justify-between">
           <div className="flex items-center gap-gutter-sm">
             <span className="w-8 h-8 rounded bg-brand-cyan text-white inline-flex items-center justify-center font-headline text-title-md">
-              K
+              B
             </span>
             <div>
               <h2 className="font-headline text-headline-md leading-tight">
@@ -208,7 +208,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'Reset Password'}
               </h2>
               <p className="font-body text-body-sm text-light-inverse-on-surface/70">
-                Kenweb Studio · Offline Visual Web Designer
+                Beni Web Builder · Visual Website Designer
               </p>
             </div>
           </div>

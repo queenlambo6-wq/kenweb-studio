@@ -15,7 +15,7 @@ export const PageTransitionLoader: React.FC<PageTransitionLoaderProps> = ({ visi
       aria-live="polite"
     >
       <div className="w-12 h-12 rounded-lg bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-headline-md shadow-md animate-kw-pulse-ring">
-        K
+        B
       </div>
       <div className="flex flex-col items-center gap-gutter-xs">
         <span className="font-headline text-title-md text-light-on-surface">{label}</span>
