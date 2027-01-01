@@ -1,85 +1,139 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthMode } from './AuthModal';
+import { WORKSPACE_IMAGES } from '../data/catalog';
 
 interface LandingPageProps {
   onOpenAuth: (mode: AuthMode) => void;
 }
 
+const STARS = [
+  { top: '8%', left: '6%', size: 2, dur: '2.8s', delay: '0s' },
+  { top: '14%', left: '19%', size: 3, dur: '3.6s', delay: '0.6s' },
+  { top: '22%', left: '34%', size: 2, dur: '2.4s', delay: '1.1s' },
+  { top: '10%', left: '48%', size: 3, dur: '4.1s', delay: '0.3s' },
+  { top: '18%', left: '65%', size: 2, dur: '3.0s', delay: '1.5s' },
+  { top: '9%', left: '79%', size: 3, dur: '3.4s', delay: '0.8s' },
+  { top: '26%', left: '91%', size: 2, dur: '2.9s', delay: '0.2s' },
+  { top: '38%', left: '12%', size: 2, dur: '3.8s', delay: '1.2s' },
+  { top: '44%', left: '28%', size: 3, dur: '2.7s', delay: '0.4s' },
+  { top: '34%', left: '54%', size: 2, dur: '3.5s', delay: '1.7s' },
+  { top: '48%', left: '74%', size: 3, dur: '3.1s', delay: '0.9s' },
+  { top: '58%', left: '88%', size: 2, dur: '2.6s', delay: '1.4s' },
+  { top: '68%', left: '8%', size: 3, dur: '4.0s', delay: '0.5s' },
+  { top: '76%', left: '24%', size: 2, dur: '3.2s', delay: '1.8s' },
+  { top: '82%', left: '44%', size: 2, dur: '2.9s', delay: '0.7s' },
+  { top: '72%', left: '62%', size: 3, dur: '3.7s', delay: '1.0s' },
+  { top: '86%', left: '81%', size: 2, dur: '2.5s', delay: '0.1s' },
+  { top: '62%', left: '41%', size: 2, dur: '3.3s', delay: '1.3s' },
+];
+
+const MOTION_STAGES = [
+  {
+    id: 'build',
+    badge: '01 · BUILD WEBSITE',
+    title: 'Drag & Drop Live Blocks',
+    desc: 'Add headers, menus, galleries, pricing & contact forms with real visual previews.',
+    logoLabel: 'KESTREL',
+    logoUploaded: false,
+    accent: '#EA580C',
+    ctaText: 'Explore Works',
+  },
+  {
+    id: 'logo',
+    badge: '02 · UPLOAD YOUR LOGO',
+    title: 'Instant Brand Logo Swap',
+    desc: 'Upload your PNG/SVG logo in one click, resize it cleanly, and brand every header & footer.',
+    logoLabel: 'STUDIO PRO',
+    logoUploaded: true,
+    accent: '#F97316',
+    ctaText: 'Book Consult',
+  },
+  {
+    id: 'style',
+    badge: '03 · STYLE & WIDGETS',
+    title: 'Colors, Fonts & WhatsApp',
+    desc: 'Switch ThemeForest font pairings, customize colors, and activate floating WhatsApp chat.',
+    logoLabel: 'STUDIO PRO',
+    logoUploaded: true,
+    accent: '#EA580C',
+    ctaText: 'Start Project',
+  },
+  {
+    id: 'export',
+    badge: '04 · EXPORT ZIP',
+    title: 'Host Anywhere in 1 Click',
+    desc: 'Download an organized ZIP with HTML pages, css/, assets/, sitemap.xml & SEO tags.',
+    logoLabel: 'STUDIO PRO',
+    logoUploaded: true,
+    accent: '#15803D',
+    ctaText: 'Exported ZIP ✓',
+  },
+];
+
 const STEPS = [
   {
     num: '01',
     icon: 'dashboard_customize',
-    title: 'Choose a Template or Blank Canvas',
-    desc: 'Start with a crafted studio template or open a clean Blank Canvas and assemble headers, menus, galleries, and footers in seconds.',
+    title: 'Pick a Template or Blank Canvas',
+    desc: 'Start with 26+ ThemeForest-grade templates or open a Blank Canvas and drag live-previewed blocks.',
   },
   {
     num: '02',
-    icon: 'tune',
-    title: 'Style Colors, Logos & Resizing Live',
-    desc: 'Click any text to edit inline, swap logos, resize images and padding with live sliders, and add custom buttons or WhatsApp widgets.',
+    icon: 'upload',
+    title: 'Upload Your Logo & Brand Colors',
+    desc: 'Swap in your custom logo, resize spacing and images, pick curated Google Fonts, and add buttons.',
   },
   {
     num: '03',
-    icon: 'devices',
-    title: 'Preview on Desktop, Tablet & Phone',
-    desc: 'Switch viewports instantly with a realistic mobile frame so every grid, menu, and contact form feels crisp on any screen.',
+    icon: 'trending_up',
+    title: 'Optimize SEO & Add WhatsApp',
+    desc: 'Hit 90+ with Kenweb SEO Pro, install Google Analytics & Search Console, and add WhatsApp chat.',
   },
   {
     num: '04',
     icon: 'folder_zip',
-    title: 'Export Organized ZIP & Host Anywhere',
-    desc: 'Download your entire website as a clean ZIP archive with organized HTML pages, css/ styles, and assets/ ready for any host.',
-  },
-];
-
-const FEATURES = [
-  {
-    icon: 'photo_library',
-    title: 'Built-In Asset Vault',
-    desc: 'Store demo photography and upload your own local images in one organized studio library.',
-  },
-  {
-    icon: 'chat',
-    title: 'WhatsApp & Floating Widgets',
-    desc: 'Add floating WhatsApp chat buttons, announcement bars, and scroll-to-top widgets with zero code.',
-  },
-  {
-    icon: 'mail',
-    title: 'Direct Email Contact Forms',
-    desc: 'Enter your email address once on any contact form so visitor inquiries route straight to your inbox.',
-  },
-  {
-    icon: 'offline_pin',
-    title: '100% Offline-First Ownership',
-    desc: 'Zero vendor lock-in. Your projects save locally and export as pure, clean static HTML & CSS.',
+    title: 'Download Organized ZIP & Launch',
+    desc: 'Export clean HTML, css/styles.css, and assets/ ready to upload to any web host or Vercel.',
   },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
+  const [stageIdx, setStageIdx] = useState(0);
+  const [activeShot, setActiveShot] = useState<'builder' | 'templates' | 'seo' | 'assets'>('builder');
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setStageIdx((prev) => (prev + 1) % MOTION_STAGES.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const stage = MOTION_STAGES[stageIdx];
+
   return (
-    <div className="min-h-screen bg-light-surface text-light-on-surface flex flex-col">
-      {/* Sticky Glass Header */}
-      <header className="sticky top-0 z-30 h-16 bg-light-surface-container-lowest/90 backdrop-blur-md border-b border-light-outline-variant px-gutter-lg md:px-gutter-xl flex items-center justify-between">
+    <div className="min-h-screen bg-[#0F0F10] text-white flex flex-col selection:bg-[#EA580C] selection:text-white">
+      {/* Sticky Glass Dark Header */}
+      <header className="sticky top-0 z-40 h-16 bg-[#0F0F10]/85 backdrop-blur-md border-b border-white/10 px-gutter-lg md:px-gutter-xl flex items-center justify-between">
         <div className="flex items-center gap-gutter-sm">
-          <span className="w-8 h-8 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center font-headline text-title-md shadow-sm">
+          <span className="w-8 h-8 rounded bg-[#EA580C] text-white inline-flex items-center justify-center font-headline text-title-md shadow-lg shadow-orange-600/30">
             K
           </span>
-          <span className="font-headline text-headline-md tracking-tight text-light-on-surface">
+          <span className="font-headline text-headline-md tracking-tight text-white">
             Kenweb Studio
           </span>
-          <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container">
-            v2.0
+          <span className="hidden sm:inline-block font-mono text-[11px] px-2 py-0.5 rounded bg-white/10 text-[#FB923C] border border-white/10">
+            v2.5 PRO
           </span>
         </div>
 
-        <nav className="hidden md:flex items-center gap-gutter-xl font-body text-label-lg text-light-on-surface-variant">
-          <a href="#how-it-works" className="hover:text-light-primary transition-colors">
+        <nav className="hidden md:flex items-center gap-gutter-xl font-body text-label-lg text-white/75">
+          <a href="#app-screenshots" className="hover:text-[#FB923C] transition-colors">
+            App Showcase
+          </a>
+          <a href="#how-it-works" className="hover:text-[#FB923C] transition-colors">
             How It Works
           </a>
-          <a href="#features" className="hover:text-light-primary transition-colors">
-            Features
-          </a>
-          <a href="#export-ready" className="hover:text-light-primary transition-colors">
+          <a href="#export-ready" className="hover:text-[#FB923C] transition-colors">
             ZIP Export
           </a>
         </nav>
@@ -88,45 +142,74 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
           <button
             type="button"
             onClick={() => onOpenAuth('login')}
-            className="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg hover:border-light-primary transition-colors"
+            className="px-gutter-md py-1.5 rounded border border-white/20 bg-white/5 text-white font-body text-label-lg hover:border-[#FB923C] hover:text-[#FB923C] transition-colors"
           >
             Sign In
           </button>
           <button
             type="button"
             onClick={() => onOpenAuth('signup')}
-            className="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container transition-colors shadow-sm"
+            className="px-gutter-md py-1.5 rounded bg-[#EA580C] text-white font-body text-label-lg hover:bg-[#F97316] transition-colors shadow-lg shadow-orange-600/30"
           >
             Start Free
           </button>
         </div>
       </header>
 
-      {/* Captivating Hero */}
-      <section className="relative overflow-hidden border-b border-light-outline-variant bg-gradient-to-b from-light-surface-container-lowest via-light-surface to-light-surface-container-low">
-        <div className="max-w-6xl mx-auto px-gutter-lg md:px-gutter-xl py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left Copy */}
+      {/* Hero Section with Twinkling Starfield & Motion Graphics */}
+      <section className="relative overflow-hidden border-b border-white/10 bg-[#0F0F10]">
+        {/* Animated Starfield Background */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          {STARS.map((star, idx) => (
+            <span
+              key={idx}
+              className="kw-star absolute rounded-full bg-white"
+              style={
+                {
+                  top: star.top,
+                  left: star.left,
+                  width: `${star.size}px`,
+                  height: `${star.size}px`,
+                  '--twinkle-dur': star.dur,
+                  '--twinkle-delay': star.delay,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+          {/* Shooting Star Streak */}
+          <span
+            className="kw-shooting-star absolute top-[12%] left-[18%] w-28 h-[1.5px] bg-gradient-to-r from-transparent via-[#FB923C] to-white rounded-full"
+          />
+          {/* Subtle Orange Radial Glow Orbs */}
+          <div className="kw-orbit-glow absolute -top-24 -right-24 w-[420px] h-[420px] rounded-full bg-[#EA580C]/20 blur-[110px]" />
+          <div className="kw-orbit-glow absolute -bottom-32 -left-24 w-[380px] h-[380px] rounded-full bg-[#F97316]/15 blur-[110px]" />
+        </div>
+
+        <div className="relative z-10 max-w-6xl mx-auto px-gutter-lg md:px-gutter-xl py-16 md:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Hero Copy */}
           <div className="lg:col-span-6 flex flex-col gap-gutter-lg animate-kw-enter">
-            <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-light-secondary-container/70 border border-light-primary/20 font-mono text-mono-sm text-light-on-secondary-container">
-              <span className="w-2 h-2 rounded-full bg-brand-cyan animate-pulse" />
-              OFFLINE-FIRST VISUAL WEB DESIGNER
+            <div className="inline-flex items-center gap-2 self-start px-3.5 py-1 rounded-full bg-white/10 border border-[#FB923C]/40 font-mono text-[11px] text-[#FB923C]">
+              <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse" />
+              BUILD WEBSITES VISUALLY · UPLOAD LOGO · EXPORT ZIP
             </div>
 
-            <h1 className="font-headline text-[38px] md:text-[52px] leading-[1.08] tracking-tight font-bold text-light-on-surface">
-              Craft Premium Websites Visually.{' '}
-              <span className="text-light-primary">Own Every Line of Code.</span>
+            <h1 className="font-headline text-[38px] md:text-[54px] leading-[1.06] tracking-tight font-bold text-white">
+              Design Stunning Websites.{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F97316] via-[#FB923C] to-white">
+                Own Every Pixel.
+              </span>
             </h1>
 
-            <p className="font-body text-[17px] md:text-[18px] leading-relaxed text-light-on-surface-variant max-w-xl">
-              Design responsive pages with live color controls, custom logos, WhatsApp chat widgets,
-              an organized Asset Vault, and one-click ZIP exports ready for any server on earth.
+            <p className="font-body text-[17px] md:text-[18px] leading-relaxed text-white/75 max-w-xl">
+              Drag live-previewed blocks, upload your brand logo in one click, customize ThemeForest
+              fonts &amp; colors, score 95+ with Kenweb SEO Pro, and export a clean ZIP ready for any server.
             </p>
 
             <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
               <button
                 type="button"
                 onClick={() => onOpenAuth('signup')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container transition-all shadow-md"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#EA580C] text-white font-body text-label-lg hover:bg-[#F97316] transition-all shadow-xl shadow-orange-600/35"
               >
                 <span>Create Free Account</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -134,99 +217,185 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
               <button
                 type="button"
                 onClick={() => onOpenAuth('login')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg hover:border-light-primary transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-white/20 bg-white/5 text-white font-body text-label-lg hover:border-[#FB923C] transition-colors"
               >
-                <span>Sign In to Workspace</span>
+                <span>Sign In to Studio</span>
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-gutter-lg pt-2 font-mono text-mono-sm text-light-on-surface-variant">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-success">check_circle</span>
-                28+ Modular Blocks
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-success">check_circle</span>
-                WhatsApp &amp; Email Forms
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-success">check_circle</span>
-                Organized ZIP Export
-              </span>
+            {/* Trust Stats */}
+            <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/10 max-w-md">
+              <div>
+                <div className="font-headline text-headline-md text-[#FB923C]">26+</div>
+                <div className="font-mono text-[11px] text-white/60">Pro Templates</div>
+              </div>
+              <div>
+                <div className="font-headline text-headline-md text-[#FB923C]">14</div>
+                <div className="font-mono text-[11px] text-white/60">Google Fonts</div>
+              </div>
+              <div>
+                <div className="font-headline text-headline-md text-[#FB923C]">100%</div>
+                <div className="font-mono text-[11px] text-white/60">ZIP Ownership</div>
+              </div>
             </div>
           </div>
 
-          {/* Right Animated Studio Preview Mockup */}
+          {/* Right Animated Motion-Graphic Studio Showcase (Building Site + Uploading Logo) */}
           <div className="lg:col-span-6 relative animate-kw-enter-delay-1">
-            <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-2xl overflow-hidden animate-kw-float">
-              {/* Mock Window Bar */}
-              <div className="h-10 px-4 bg-light-inverse-surface text-light-inverse-on-surface flex items-center justify-between">
+            {/* Motion Stage Stepper Pills */}
+            <div className="flex flex-wrap items-center gap-1.5 mb-3">
+              {MOTION_STAGES.map((st, idx) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => setStageIdx(idx)}
+                  className={`px-2.5 py-1 rounded-full font-mono text-[10px] transition-all ${
+                    idx === stageIdx
+                      ? 'bg-[#EA580C] text-white shadow-md shadow-orange-600/40'
+                      : 'bg-white/10 text-white/65 hover:bg-white/15'
+                  }`}
+                >
+                  {st.badge}
+                </button>
+              ))}
+            </div>
+
+            {/* Interactive Animated App Frame */}
+            <div className="rounded-xl border border-white/15 bg-[#18181B] shadow-2xl overflow-hidden animate-kw-float">
+              {/* Studio Window Chrome */}
+              <div className="h-10 px-4 bg-[#09090B] border-b border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
                 </div>
-                <span className="font-mono text-[11px] text-white/70">kestrel.kenweb.local/index.html</span>
-                <span className="px-2 py-0.5 rounded bg-brand-cyan text-white font-mono text-[10px]">
-                  Export ZIP
+                <span className="font-mono text-[11px] text-white/60">
+                  kenweb.studio / builder
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded text-white font-mono text-[10px] transition-colors"
+                  style={{ backgroundColor: stage.accent }}
+                >
+                  {stage.id === 'export' ? 'ZIP Ready ✓' : 'Live Sync'}
                 </span>
               </div>
 
-              {/* Mock Studio Split */}
-              <div className="grid grid-cols-12 bg-light-surface-container-low p-4 gap-3">
-                {/* Canvas Preview */}
-                <div className="col-span-8 rounded border border-light-outline-variant bg-white p-4 flex flex-col gap-3 shadow-sm">
-                  <div className="flex items-center justify-between border-b border-light-outline-variant pb-2">
-                    <span className="font-headline text-label-md text-light-on-surface flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-brand-cyan" /> KESTREL
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-light-primary text-white text-[10px] font-body">
-                      Book Consult
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <span className="font-mono text-[10px] text-light-primary">PORTLAND · ARCHITECTURE</span>
-                    <div className="font-headline text-headline-md text-light-on-surface leading-tight">
-                      Quiet Architecture for Everyday Living
-                    </div>
-                    <div className="h-20 rounded bg-gradient-to-br from-light-secondary-container via-light-surface-container-low to-light-tertiary-container border border-light-outline-variant flex items-center justify-center">
-                      <span className="material-symbols-outlined text-[28px] text-light-primary/60">
-                        landscape
+              {/* Animated Studio Interior */}
+              <div className="grid grid-cols-12 bg-[#F4F4F5] p-3.5 gap-3 text-[#0F0F10]">
+                {/* Live Website Canvas being built */}
+                <div className="col-span-8 rounded-lg border border-[#E4E4E7] bg-white p-3.5 flex flex-col gap-3 shadow-sm">
+                  {/* Animated Navbar with Logo Upload Demo */}
+                  <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-6 h-6 rounded flex items-center justify-center text-white font-headline text-[11px] transition-all ${
+                          stage.logoUploaded ? 'kw-logo-pop bg-[#EA580C]' : 'bg-[#0F0F10]'
+                        }`}
+                      >
+                        {stage.logoUploaded ? (
+                          <span className="material-symbols-outlined text-[14px]">auto_awesome</span>
+                        ) : (
+                          'K'
+                        )}
                       </span>
+                      <span className="font-headline text-[12px] font-bold tracking-tight">
+                        {stage.logoLabel}
+                      </span>
+                      {stage.id === 'logo' && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#FFF0E6] text-[#EA580C] font-mono text-[9px] font-semibold animate-pulse">
+                          Logo Uploaded!
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      className="px-2 py-0.5 rounded text-white text-[10px] font-semibold transition-colors"
+                      style={{ backgroundColor: stage.accent }}
+                    >
+                      {stage.ctaText}
+                    </span>
+                  </div>
+
+                  {/* Animated Hero Block dropping in */}
+                  <div className="grid grid-cols-12 gap-2.5 items-center kw-block-motion">
+                    <div className="col-span-7 flex flex-col gap-1.5">
+                      <span className="font-mono text-[9px] uppercase text-[#EA580C]">
+                        LIVE VISUAL BUILDER
+                      </span>
+                      <div className="font-headline text-[15px] font-bold leading-tight text-[#0F0F10]">
+                        {stage.title}
+                      </div>
+                      <p className="font-body text-[11px] text-[#52525B] leading-snug">
+                        {stage.desc}
+                      </p>
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <span
+                          className="px-2.5 py-1 rounded text-white text-[10px] font-semibold"
+                          style={{ backgroundColor: stage.accent }}
+                        >
+                          {stage.ctaText}
+                        </span>
+                        <span className="px-2 py-1 rounded border border-[#E4E4E7] text-[10px] text-[#0F0F10]">
+                          Preview
+                        </span>
+                      </div>
+                    </div>
+                    <div className="col-span-5 rounded overflow-hidden border border-[#E4E4E7] h-24">
+                      <img
+                        src={WORKSPACE_IMAGES[0].src}
+                        alt="Live website canvas preview"
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <div className="flex gap-1.5">
-                      <span className="px-2.5 py-1 rounded bg-light-primary text-white text-[10px]">Explore</span>
-                      <span className="px-2.5 py-1 rounded border border-light-outline-variant text-[10px]">Brief</span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#25D366] text-white text-[10px] font-body">
-                      <span className="material-symbols-outlined text-[12px]">chat</span> WhatsApp
+
+                  {/* Bottom Floating WhatsApp + SEO Pill inside mockup */}
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[#E4E4E7]">
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-700">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                      SEO Score: 96/100
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#25D366] text-white text-[10px] font-semibold shadow-sm">
+                      <span className="material-symbols-outlined text-[12px]">chat</span>
+                      WhatsApp
                     </span>
                   </div>
                 </div>
 
-                {/* Inspector Preview */}
-                <div className="col-span-4 rounded border border-light-outline-variant bg-white p-3 flex flex-col gap-2.5">
-                  <span className="font-mono text-[10px] text-light-primary uppercase">Style Inspector</span>
+                {/* Right Live Inspector Panel */}
+                <div className="col-span-4 rounded-lg border border-[#E4E4E7] bg-white p-3 flex flex-col gap-2.5 shadow-sm">
+                  <span className="font-mono text-[9px] font-semibold text-[#EA580C] uppercase">
+                    Style &amp; Logo
+                  </span>
+                  <div
+                    className={`rounded border p-2 text-center transition-all ${
+                      stage.id === 'logo'
+                        ? 'border-[#EA580C] bg-[#FFF0E6]'
+                        : 'border-dashed border-[#D4D4D8] bg-[#FAFAFA]'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px] text-[#EA580C] block">
+                      cloud_upload
+                    </span>
+                    <span className="font-body text-[10px] font-semibold text-[#0F0F10]">
+                      {stage.logoUploaded ? 'logo.svg ✓' : 'Upload Logo'}
+                    </span>
+                  </div>
                   <div className="grid grid-cols-4 gap-1">
-                    <span className="h-4 rounded bg-white border border-light-outline-variant" />
-                    <span className="h-4 rounded bg-[#F4F2ED] border border-light-outline-variant" />
-                    <span className="h-4 rounded bg-[#006575]" />
-                    <span className="h-4 rounded bg-[#181C1E]" />
+                    <span className="h-4 rounded bg-white border border-[#E4E4E7]" />
+                    <span className="h-4 rounded bg-[#EA580C]" />
+                    <span className="h-4 rounded bg-[#0F0F10]" />
+                    <span className="h-4 rounded bg-[#FFF0E6] border border-[#EA580C]" />
                   </div>
-                  <div className="space-y-1">
-                    <div className="h-1.5 rounded bg-light-surface-container-high overflow-hidden">
-                      <div className="w-2/3 h-full bg-light-primary" />
+                  <div className="space-y-1.5 pt-1">
+                    <div className="h-1.5 rounded-full bg-[#E4E4E7] overflow-hidden">
+                      <div className="w-3/4 h-full bg-[#EA580C]" />
                     </div>
-                    <div className="h-1.5 rounded bg-light-surface-container-high overflow-hidden">
-                      <div className="w-1/2 h-full bg-brand-cyan" />
+                    <div className="h-1.5 rounded-full bg-[#E4E4E7] overflow-hidden">
+                      <div className="w-1/2 h-full bg-[#0F0F10]" />
                     </div>
                   </div>
-                  <div className="mt-auto rounded bg-light-surface-container-low p-2 text-[10px] font-mono text-light-on-surface-variant">
+                  <div className="mt-auto px-2 py-1 rounded bg-[#0F0F10] text-white text-center font-mono text-[9px]">
                     + Add Button
-                    <br />
-                    Upload Logo
                   </div>
                 </div>
               </div>
@@ -235,85 +404,269 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         </div>
       </section>
 
-      {/* How It Works — Small Clear Directions */}
-      <section id="how-it-works" className="max-w-6xl mx-auto px-gutter-lg md:px-gutter-xl py-16 md:py-20 w-full">
-        <div className="text-center max-w-2xl mx-auto mb-12 flex flex-col gap-gutter-xs animate-kw-enter">
-          <span className="font-mono text-mono-sm text-light-primary uppercase tracking-wider">
-            Quick Start Guide
-          </span>
-          <h2 className="font-headline text-headline-lg md:text-[32px] text-light-on-surface">
-            From Blank Page to Live Website in 4 Steps
-          </h2>
-          <p className="font-body text-body-lg text-light-on-surface-variant">
-            No steep learning curve. Everything you need is arranged on one clean drafting table.
-          </p>
-        </div>
+      {/* Interactive App Screenshots Showcase (White Surface Contrast) */}
+      <section id="app-screenshots" className="bg-white text-[#0F0F10] py-16 md:py-24 border-b border-[#E4E4E7]">
+        <div className="max-w-6xl mx-auto px-gutter-lg md:px-gutter-xl flex flex-col gap-gutter-xl">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-lg">
+            <div className="flex flex-col gap-gutter-xs max-w-2xl">
+              <span className="font-mono text-mono-sm text-[#EA580C] uppercase tracking-wider">
+                Inside Kenweb Studio
+              </span>
+              <h2 className="font-headline text-headline-lg md:text-[34px] text-[#0F0F10]">
+                Explore Real App Screenshots Before You Sign Up
+              </h2>
+              <p className="font-body text-body-lg text-[#52525B]">
+                Click any workspace view below to inspect the visual builder, template marketplace, SEO Pro analyzer, and free online photo vault.
+              </p>
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
-          {STEPS.map((step) => (
-            <article
-              key={step.num}
-              className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-sm hover:border-light-primary transition-colors shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <span className="w-10 h-10 rounded bg-light-secondary-container text-light-on-secondary-container inline-flex items-center justify-center">
-                  <span className="material-symbols-outlined text-[22px]">{step.icon}</span>
+            <div className="flex flex-wrap items-center gap-1.5 bg-[#F4F4F5] p-1 rounded-lg border border-[#E4E4E7]">
+              {(
+                [
+                  { id: 'builder', label: 'Visual Builder' },
+                  { id: 'templates', label: '26+ Templates' },
+                  { id: 'seo', label: 'SEO Pro & Plugins' },
+                  { id: 'assets', label: 'Free Photo Vault' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveShot(tab.id)}
+                  className={`px-3.5 py-1.5 rounded font-body text-label-md transition-colors ${
+                    activeShot === tab.id
+                      ? 'bg-[#EA580C] text-white shadow-sm'
+                      : 'text-[#52525B] hover:text-[#0F0F10]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* High-Craft App Screenshot Frame */}
+          <div className="rounded-xl border-2 border-[#0F0F10] bg-[#FAFAFA] shadow-2xl overflow-hidden animate-kw-enter">
+            {/* Mock Studio Top Bar */}
+            <div className="h-11 bg-[#0F0F10] text-white px-4 flex items-center justify-between text-[12px]">
+              <div className="flex items-center gap-2">
+                <span className="w-5 h-5 rounded bg-[#EA580C] inline-flex items-center justify-center font-headline text-[11px]">
+                  K
                 </span>
-                <span className="font-mono text-title-md text-light-outline">{step.num}</span>
+                <span className="font-headline font-semibold">Kenweb Studio</span>
+                <span className="text-white/40">/</span>
+                <span className="font-mono text-[#FB923C]">
+                  {activeShot === 'builder'
+                    ? 'Builder · Home'
+                    : activeShot === 'templates'
+                    ? 'Template Marketplace (26)'
+                    : activeShot === 'seo'
+                    ? 'Kenweb SEO Pro · 96/100'
+                    : 'Free Online Photo Database'}
+                </span>
               </div>
-              <h3 className="font-headline text-title-md text-light-on-surface pt-1">
-                {step.title}
-              </h3>
-              <p className="font-body text-body-md text-light-on-surface-variant">{step.desc}</p>
-            </article>
-          ))}
+              <span className="px-2.5 py-0.5 rounded bg-[#EA580C] text-white font-mono text-[10px]">
+                Export ZIP
+              </span>
+            </div>
+
+            {activeShot === 'builder' && (
+              <div className="grid grid-cols-1 md:grid-cols-12 p-5 gap-5 bg-[#F4F4F5]">
+                <div className="md:col-span-8 rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-sm">
+                  <div className="px-5 py-3 border-b border-[#E4E4E7] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded bg-[#EA580C] text-white inline-flex items-center justify-center font-bold text-xs">
+                        K
+                      </span>
+                      <span className="font-headline font-bold text-sm">KESTREL STUDIO</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-[#52525B]">
+                      <span>Works</span>
+                      <span>Pricing</span>
+                      <span className="px-2.5 py-1 rounded bg-[#EA580C] text-white font-semibold">
+                        Book Consult
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
+                    <div className="flex flex-col gap-2">
+                      <span className="font-mono text-[11px] text-[#EA580C]">ARCHITECTURE · PORTLAND</span>
+                      <h3 className="font-headline text-2xl font-bold leading-tight">
+                        Quiet Architecture for Everyday Living
+                      </h3>
+                      <p className="text-sm text-[#52525B]">
+                        Edit any headline inline, upload your custom logo, resize photos, and add WhatsApp chat.
+                      </p>
+                      <div className="flex gap-2 pt-2">
+                        <span className="px-3.5 py-1.5 rounded bg-[#EA580C] text-white text-xs font-semibold">
+                          Explore Works
+                        </span>
+                        <span className="px-3.5 py-1.5 rounded border border-[#E4E4E7] text-xs font-semibold">
+                          + Add Button
+                        </span>
+                      </div>
+                    </div>
+                    <img
+                      src={WORKSPACE_IMAGES[0].src}
+                      alt="Builder canvas screenshot"
+                      className="w-full h-44 object-cover rounded border border-[#E4E4E7]"
+                    />
+                  </div>
+                </div>
+                <div className="md:col-span-4 rounded-lg border border-[#E4E4E7] bg-white p-4 flex flex-col gap-3 shadow-sm">
+                  <span className="font-mono text-[11px] font-semibold text-[#EA580C] uppercase">
+                    Block Style Inspector
+                  </span>
+                  <div className="rounded border border-[#EA580C] bg-[#FFF0E6] p-2.5 flex items-center justify-between">
+                    <span className="font-body text-xs font-semibold text-[#9A3412]">
+                      Custom Logo Uploaded
+                    </span>
+                    <span className="font-mono text-[10px] text-[#EA580C]">28px</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <span className="h-7 rounded bg-white border border-[#E4E4E7]" />
+                    <span className="h-7 rounded bg-[#EA580C]" />
+                    <span className="h-7 rounded bg-[#0F0F10]" />
+                    <span className="h-7 rounded bg-[#F4F4F5] border border-[#E4E4E7]" />
+                  </div>
+                  <div className="text-xs text-[#52525B] space-y-2 pt-1">
+                    <div className="flex justify-between">
+                      <span>Vertical Padding</span>
+                      <span className="font-mono text-[#0F0F10]">40px</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#E4E4E7] overflow-hidden">
+                      <div className="w-2/3 h-full bg-[#EA580C]" />
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Mobile 3-Line Menu</span>
+                      <span className="font-mono text-[#EA580C]">Dark Bold</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeShot === 'templates' && (
+              <div className="p-6 grid grid-cols-1 sm:grid-cols-3 gap-5 bg-[#F4F4F5]">
+                {[
+                  { name: 'Nexus AI Platform', font: 'Space Grotesk + Inter', img: WORKSPACE_IMAGES[5].src, tag: 'SaaS · Dark' },
+                  { name: 'Velvet & Oak Furniture', font: 'Fraunces + Inter', img: WORKSPACE_IMAGES[2].src, tag: 'eCommerce' },
+                  { name: 'Kanso Fine Dining', font: 'Playfair Display + DM Sans', img: WORKSPACE_IMAGES[4].src, tag: 'Hospitality' },
+                ].map((tpl) => (
+                  <div key={tpl.name} className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-sm">
+                    <img src={tpl.img} alt={tpl.name} className="w-full h-36 object-cover" />
+                    <div className="p-3.5 flex flex-col gap-1">
+                      <span className="font-mono text-[10px] text-[#EA580C] uppercase">{tpl.tag}</span>
+                      <span className="font-headline font-bold text-sm">{tpl.name}</span>
+                      <span className="font-mono text-[11px] text-[#52525B]">{tpl.font}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeShot === 'seo' && (
+              <div className="p-6 grid grid-cols-1 md:grid-cols-12 gap-5 bg-[#F4F4F5]">
+                <div className="md:col-span-7 rounded-lg border border-[#E4E4E7] bg-white p-5 flex flex-col gap-2">
+                  <span className="font-mono text-[11px] text-[#EA580C] uppercase">Google SERP Live Preview</span>
+                  <span className="text-xs text-emerald-700">https://kestrel.mywebsite.com/index.html</span>
+                  <span className="text-lg text-[#1a0dab]">Home — Kestrel Architects | Portland Timber Studio</span>
+                  <p className="text-xs text-[#52525B]">
+                    Explore climate-responsive architecture, project galleries, fixed-scope fees, and direct consultation booking.
+                  </p>
+                </div>
+                <div className="md:col-span-5 rounded-lg border border-[#E4E4E7] bg-white p-5 flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full border-4 border-emerald-500 text-emerald-600 flex flex-col items-center justify-center shrink-0">
+                    <span className="font-headline text-xl font-bold leading-none">96</span>
+                    <span className="font-mono text-[9px]">/100</span>
+                  </div>
+                  <div className="text-xs space-y-1">
+                    <div className="font-headline text-sm font-bold">Great SEO Health</div>
+                    <div className="text-[#52525B]">✓ Google Analytics 4 Ready</div>
+                    <div className="text-[#52525B]">✓ Search Console + XML Sitemap</div>
+                    <div className="text-[#52525B]">✓ Schema.org JSON-LD Active</div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeShot === 'assets' && (
+              <div className="p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 bg-[#F4F4F5]">
+                {WORKSPACE_IMAGES.slice(0, 4).map((im, i) => (
+                  <div key={i} className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden shadow-sm">
+                    <img src={im.src} alt={im.title} className="w-full h-32 object-cover" />
+                    <div className="p-2.5 flex items-center justify-between">
+                      <span className="font-headline text-xs font-semibold truncate">{im.title}</span>
+                      <span className="font-mono text-[10px] text-[#EA580C]">Free ↓</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* Premium Features Grid */}
-      <section id="features" className="bg-light-surface-container-low border-t border-b border-light-outline-variant py-16">
+      {/* How It Works — 4 Clear Steps */}
+      <section id="how-it-works" className="bg-[#FAFAFA] text-[#0F0F10] py-16 md:py-20 border-b border-[#E4E4E7]">
         <div className="max-w-6xl mx-auto px-gutter-lg md:px-gutter-xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
-            {FEATURES.map((f) => (
-              <div
-                key={f.title}
-                className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs"
+          <div className="text-center max-w-2xl mx-auto mb-12 flex flex-col gap-gutter-xs">
+            <span className="font-mono text-mono-sm text-[#EA580C] uppercase tracking-wider">
+              Quick Directions
+            </span>
+            <h2 className="font-headline text-headline-lg md:text-[32px] text-[#0F0F10]">
+              How to Build &amp; Launch Your Website in 4 Steps
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+            {STEPS.map((step) => (
+              <article
+                key={step.num}
+                className="rounded-xl border border-[#E4E4E7] bg-white p-gutter-xl flex flex-col gap-gutter-sm hover:border-[#EA580C] transition-colors shadow-sm"
               >
-                <span className="material-symbols-outlined text-[26px] text-light-primary">{f.icon}</span>
-                <h3 className="font-headline text-title-md text-light-on-surface">{f.title}</h3>
-                <p className="font-body text-body-md text-light-on-surface-variant">{f.desc}</p>
-              </div>
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-lg bg-[#FFF0E6] text-[#EA580C] inline-flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[22px]">{step.icon}</span>
+                  </span>
+                  <span className="font-mono text-title-md text-[#A1A1AA]">{step.num}</span>
+                </div>
+                <h3 className="font-headline text-title-md text-[#0F0F10] pt-1">{step.title}</h3>
+                <p className="font-body text-body-md text-[#52525B]">{step.desc}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Export Banner */}
-      <section id="export-ready" className="max-w-5xl mx-auto px-gutter-lg md:px-gutter-xl py-16 w-full">
-        <div className="rounded-xl bg-light-inverse-surface text-light-inverse-on-surface p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-xl shadow-xl">
-          <div className="flex flex-col gap-gutter-sm max-w-xl">
-            <span className="font-mono text-mono-sm text-light-inverse-primary">
-              READY TO BUILD YOUR SITE?
-            </span>
-            <h2 className="font-headline text-headline-lg md:text-[30px] text-white">
-              Sign in and launch your workspace in seconds.
-            </h2>
-            <p className="font-body text-body-md text-white/75">
-              Export clean HTML pages, a dedicated <code className="font-mono text-light-inverse-primary">css/</code> stylesheet, and an organized <code className="font-mono text-light-inverse-primary">assets/</code> folder inside a single ZIP ready to upload anywhere.
-            </p>
+      {/* Final Starry Dark CTA Banner */}
+      <section id="export-ready" className="relative overflow-hidden bg-[#0F0F10] py-16 md:py-20">
+        <div className="max-w-5xl mx-auto px-gutter-lg md:px-gutter-xl relative z-10">
+          <div className="rounded-2xl border border-white/15 bg-gradient-to-br from-[#18181B] via-[#0F0F10] to-[#431407]/40 p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-xl shadow-2xl">
+            <div className="flex flex-col gap-gutter-sm max-w-xl">
+              <span className="font-mono text-mono-sm text-[#FB923C]">
+                READY TO LAUNCH YOUR SITE?
+              </span>
+              <h2 className="font-headline text-headline-lg md:text-[32px] text-white">
+                Start Building Free with Kenweb Studio Today.
+              </h2>
+              <p className="font-body text-body-md text-white/75">
+                Upload your logo, customize blocks, connect WhatsApp &amp; email forms, and export an organized ZIP ready for any web server.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenAuth('signup')}
+              className="shrink-0 px-7 py-3.5 rounded-lg bg-[#EA580C] text-white font-body text-label-lg hover:bg-[#F97316] transition-colors shadow-xl shadow-orange-600/35"
+            >
+              Create Free Account
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenAuth('signup')}
-            className="shrink-0 px-6 py-3 rounded bg-brand-cyan text-white font-body text-label-lg hover:bg-light-primary transition-colors shadow-md"
-          >
-            Create Free Account
-          </button>
         </div>
       </section>
 
-      <footer className="mt-auto border-t border-light-outline-variant bg-light-surface-container-lowest py-6 px-gutter-xl text-center font-body text-body-sm text-light-on-surface-variant">
-        © 2027 Kenweb Studio · Offline Visual Website Builder
+      <footer className="mt-auto border-t border-white/10 bg-[#09090B] py-6 px-gutter-xl text-center font-body text-body-sm text-white/50">
+        © 2027 Kenweb Studio · Orange, White &amp; Black Edition · Offline Visual Website Builder
       </footer>
     </div>
   );
