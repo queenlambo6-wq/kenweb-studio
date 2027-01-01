@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BlockCatalogItem, BlockVariant, ViewportMode } from '../types/studio';
 import { createBlockFromVariant } from '../data/catalog';
 import { BlockRenderer } from './BlockRenderer';
@@ -23,9 +24,9 @@ export const BlockPreviewModal: React.FC<BlockPreviewModalProps> = ({
 
   if (!item || !previewBlock) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/60 backdrop-blur-sm p-gutter-md md:p-gutter-xl"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-gutter-md md:p-gutter-xl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="block-preview-title"
@@ -124,6 +125,7 @@ export const BlockPreviewModal: React.FC<BlockPreviewModalProps> = ({
           </div>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

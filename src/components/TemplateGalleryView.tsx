@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { TEMPLATES } from '../data/templates';
 import { TemplateDefinition, ViewportMode } from '../types/studio';
 import { BlockRenderer } from './BlockRenderer';
+import { generatePageHtml } from '../utils/exportSite';
 
 interface TemplateGalleryViewProps {
   onSelectTemplate: (template: TemplateDefinition) => void;
@@ -31,11 +33,44 @@ export const TemplateGalleryView: React.FC<TemplateGalleryViewProps> = ({
   const [toastText, setToastText] = useState<string | null>(null);
   const [previewTpl, setPreviewTpl] = useState<TemplateDefinition | null>(null);
   const [previewVp, setPreviewVp] = useState<ViewportMode>('desktop');
+  const [previewPageId, setPreviewPageId] = useState<string>('index.html');
 
   const previewProject = useMemo(() => {
     if (!previewTpl) return null;
     return previewTpl.buildProject();
   }, [previewTpl]);
+
+  useEffect(() => {
+    if (previewProject) {
+      setPreviewPageId(previewProject.pages[0]?.id || 'index.html');
+    }
+  }, [previewProject]);
+
+  useEffect(() => {
+    if (!previewTpl) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewTpl(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewTpl]);
+
+  const activePreviewPage = useMemo(() => {
+    if (!previewProject) return null;
+    return (
+      previewProject.pages.find((p) => p.id === previewPageId) ||
+      previewProject.pages[0] ||
+      null
+    );
+  }, [previewProject, previewPageId]);
+
+  const handleOpenInNewTab = () => {
+    if (!previewProject || !activePreviewPage) return;
+    const html = generatePageHtml(previewProject, activePreviewPage);
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   const filteredTemplates = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,9 +87,10 @@ export const TemplateGalleryView: React.FC<TemplateGalleryViewProps> = ({
   }, [currentFilter, search]);
 
   const handleUseTemplate = (tpl: TemplateDefinition) => {
-    onSelectTemplate(tpl);
     setPreviewTpl(null);
+    onSelectTemplate(tpl);
     setToastText(`Loaded "${tpl.name}" (${tpl.headingFont} + ${tpl.bodyFont}) into Kenweb Builder.`);
+    onOpenBuilder();
   };
 
   return (
@@ -254,105 +290,141 @@ export const TemplateGalleryView: React.FC<TemplateGalleryViewProps> = ({
         ))}
       </section>
 
-      {/* ThemeForest-Style Full Live Template Preview Modal */}
-      {previewTpl && previewProject && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-light-on-surface/65 backdrop-blur-sm p-gutter-md md:p-gutter-xl"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setPreviewTpl(null)}
-        >
+      {/* ThemeForest-Style Full Live Template Preview Modal (Portaled to document.body) */}
+      {previewTpl &&
+        previewProject &&
+        activePreviewPage &&
+        createPortal(
           <div
-            className="w-full max-w-6xl h-[90vh] rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-2xl overflow-hidden flex flex-col animate-kw-enter"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-gutter-md md:p-gutter-xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${previewTpl.name} Live Demo`}
+            onClick={() => setPreviewTpl(null)}
           >
-            <header className="px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-inverse-surface text-white flex flex-wrap items-center justify-between gap-gutter-sm">
-              <div className="flex items-center gap-gutter-sm">
-                <span
-                  className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: previewTpl.accentColor }}
-                />
-                <h2 className="font-headline text-title-md">{previewTpl.name} — Live Demo</h2>
-                <span className="font-mono text-[11px] text-white/70 hidden sm:inline">
-                  {previewTpl.headingFont} + {previewTpl.bodyFont}
-                </span>
-              </div>
+            <div
+              className="w-full max-w-6xl h-[92vh] rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-2xl overflow-hidden flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <header className="px-gutter-lg py-gutter-sm border-b border-white/10 bg-[#0F0F10] text-white flex flex-wrap items-center justify-between gap-gutter-sm shrink-0">
+                <div className="flex items-center gap-gutter-sm min-w-0">
+                  <span
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{ backgroundColor: previewTpl.accentColor }}
+                  />
+                  <h2 className="font-headline text-title-md truncate">{previewTpl.name} — Live Demo</h2>
+                  <span className="font-mono text-[11px] text-[#FB923C] hidden lg:inline">
+                    {previewTpl.headingFont} + {previewTpl.bodyFont}
+                  </span>
+                </div>
 
-              <div className="flex items-center gap-gutter-sm">
-                <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded">
+                {/* Multi-page switcher inside Live Demo */}
+                {previewProject.pages.length > 1 && (
+                  <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded">
+                    {previewProject.pages.map((pg) => (
+                      <button
+                        key={pg.id}
+                        type="button"
+                        onClick={() => setPreviewPageId(pg.id)}
+                        className={`px-2.5 py-1 rounded font-body text-[12px] transition-colors ${
+                          pg.id === activePreviewPage.id
+                            ? 'bg-[#EA580C] text-white font-semibold'
+                            : 'text-white/75 hover:text-white'
+                        }`}
+                      >
+                        {pg.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-gutter-xs sm:gap-gutter-sm">
+                  <div className="flex items-center gap-0.5 bg-white/10 p-0.5 rounded">
+                    {(
+                      [
+                        { id: 'desktop', label: 'Desktop' },
+                        { id: 'tablet', label: 'Tablet' },
+                        { id: 'mobile', label: 'Mobile' },
+                      ] as const
+                    ).map((vp) => (
+                      <button
+                        key={vp.id}
+                        type="button"
+                        onClick={() => setPreviewVp(vp.id)}
+                        className={`px-2 py-1 rounded font-body text-[12px] ${
+                          previewVp === vp.id ? 'bg-[#EA580C] text-white font-semibold' : 'text-white/75 hover:text-white'
+                        }`}
+                      >
+                        {vp.label}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setPreviewVp('desktop')}
-                    className={`px-2.5 py-1 rounded font-body text-[12px] ${
-                      previewVp === 'desktop' ? 'bg-brand-cyan text-white' : 'text-white/75'
-                    }`}
+                    onClick={handleOpenInNewTab}
+                    title="Open standalone preview in a new browser tab"
+                    className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-white/20 text-white font-body text-[12px] hover:border-[#FB923C]"
                   >
-                    Desktop
+                    <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                    New Tab
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPreviewVp('mobile')}
-                    className={`px-2.5 py-1 rounded font-body text-[12px] ${
-                      previewVp === 'mobile' ? 'bg-brand-cyan text-white' : 'text-white/75'
-                    }`}
+                    onClick={() => handleUseTemplate(previewTpl)}
+                    className="px-4 py-1.5 rounded bg-[#EA580C] text-white font-body text-label-md hover:bg-[#F97316] shadow-sm"
                   >
-                    Mobile
+                    Use This Template
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewTpl(null)}
+                    aria-label="Close live demo"
+                    className="w-8 h-8 rounded inline-flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">close</span>
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleUseTemplate(previewTpl)}
-                  className="px-4 py-1.5 rounded bg-brand-cyan text-white font-body text-label-md hover:bg-light-primary"
-                >
-                  Use This Template
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewTpl(null)}
-                  aria-label="Close live demo"
-                  className="w-8 h-8 rounded inline-flex items-center justify-center text-white/70 hover:bg-white/10 hover:text-white"
-                >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
-                </button>
-              </div>
-            </header>
+              </header>
 
-            <div className="flex-1 overflow-y-auto studio-canvas-bg p-gutter-lg flex justify-center items-start">
-              <div
-                style={
-                  {
-                    '--kw-heading-font': `"${previewTpl.headingFont}", sans-serif`,
-                    '--kw-body-font': `"${previewTpl.bodyFont}", sans-serif`,
-                  } as React.CSSProperties
-                }
-                className={`kw-canvas-typography w-full ${
-                  previewVp === 'mobile'
-                    ? 'max-w-[390px] rounded-[28px] border-[6px] border-light-inverse-surface shadow-2xl'
-                    : 'max-w-full rounded border border-light-outline-variant shadow-lg'
-                } bg-white overflow-hidden preview-mode`}
-              >
-                {previewProject.pages[0].blocks.map((block, idx) => (
-                  <BlockRenderer
-                    key={block.id}
-                    block={block}
-                    index={idx}
-                    total={previewProject.pages[0].blocks.length}
-                    viewport={previewVp}
-                    previewMode={true}
-                    isSelected={false}
-                    onSelect={() => {}}
-                    onMove={() => {}}
-                    onRemove={() => {}}
-                    onSaveUserBlock={() => {}}
-                    onUpdateData={() => {}}
-                    onOpenMedia={() => {}}
-                  />
-                ))}
+              <div className="flex-1 overflow-y-auto studio-canvas-bg p-3 sm:p-gutter-lg flex justify-center items-start">
+                <div
+                  style={
+                    {
+                      '--kw-heading-font': `"${previewTpl.headingFont}", sans-serif`,
+                      '--kw-body-font': `"${previewTpl.bodyFont}", sans-serif`,
+                    } as React.CSSProperties
+                  }
+                  className={`kw-canvas-typography w-full ${
+                    previewVp === 'mobile'
+                      ? 'max-w-[390px] rounded-[28px] border-[6px] border-[#0F0F10] shadow-2xl'
+                      : previewVp === 'tablet'
+                      ? 'max-w-[768px] rounded-xl border-2 border-light-outline-variant shadow-xl'
+                      : 'max-w-full rounded border border-light-outline-variant shadow-lg'
+                  } bg-white overflow-hidden preview-mode transition-all`}
+                >
+                  {activePreviewPage.blocks.map((block, idx) => (
+                    <BlockRenderer
+                      key={block.id}
+                      block={block}
+                      index={idx}
+                      total={activePreviewPage.blocks.length}
+                      viewport={previewVp}
+                      previewMode={true}
+                      isSelected={false}
+                      onSelect={() => {}}
+                      onMove={() => {}}
+                      onRemove={() => {}}
+                      onSaveUserBlock={() => {}}
+                      onUpdateData={() => {}}
+                      onOpenMedia={() => {}}
+                    />
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </main>
   );
 };
