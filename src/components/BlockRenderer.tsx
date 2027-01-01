@@ -608,6 +608,173 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
           </div>
         );
 
+      case 'hdr-overlap-bar':
+        return (
+          <div className="w-full">
+            <div className="relative overflow-hidden flex items-center justify-center text-center" style={{ minHeight: `${imgHeight}px` }}>
+              {d.image?.src && (
+                <img src={d.image.src} alt={d.image.alt || ''} className="absolute inset-0 w-full h-full object-cover" />
+              )}
+              <div className="absolute inset-0 bg-black/65" />
+              <div className={`relative z-10 px-gutter-xl py-16 pb-24 flex flex-col items-center gap-gutter-md text-white max-w-3xl mx-auto`}>
+                <div className="flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full" style={{ backgroundColor: accentColor }} />
+                  <EditableText as="span" value={d.eyebrow} onChange={(v) => setField('eyebrow', v)} previewMode={previewMode} className="font-mono text-mono-sm uppercase tracking-wider text-white/90" />
+                </div>
+                <EditableText as="h1" value={d.headline} onChange={(v) => setField('headline', v)} previewMode={previewMode} className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-[42px] leading-[1.12] font-bold'} text-white`} />
+                <EditableText as="p" value={d.subheadline} onChange={(v) => setField('subheadline', v)} previewMode={previewMode} className="font-body text-body-lg text-white/85 max-w-xl" />
+                <div className="pt-2">{renderButtonsRow(d.buttons, 'justify-center')}</div>
+              </div>
+            </div>
+            {/* Overlapping 3-column USP Highlight Ribbon */}
+            <div className="px-gutter-xl -mt-12 relative z-20 pb-8 max-w-5xl mx-auto">
+              <div
+                style={{ backgroundColor: accentColor }}
+                className={`rounded-md shadow-2xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} divide-y md:divide-y-0 md:divide-x divide-white/20 text-white`}
+              >
+                {(d.highlights || []).map((h: any, idx: number) => (
+                  <div key={idx} className="p-5 flex items-center gap-3.5">
+                    <span className="w-11 h-11 rounded-full bg-white text-[#0F0F10] inline-flex items-center justify-center shrink-0 shadow">
+                      <span className="material-symbols-outlined text-[22px]">{h.icon}</span>
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-headline text-title-md font-bold text-white">{h.title}</div>
+                      <div className="font-body text-body-sm text-white/85">{h.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'hdr-overlap-cards': {
+        const cards = d.cards || [];
+        const colsClass = cards.length >= 4 ? (isCompact ? 'grid-cols-2' : 'md:grid-cols-4') : isCompact ? '' : 'md:grid-cols-3';
+        return (
+          <div className="w-full pb-10">
+            <div
+              className="relative overflow-hidden flex items-center justify-center text-center"
+              style={{ minHeight: `${imgHeight}px`, backgroundColor: bgColor || '#18233B' }}
+            >
+              {d.image?.src && (
+                <img src={d.image.src} alt={d.image.alt || ''} className="absolute inset-0 w-full h-full object-cover opacity-25" />
+              )}
+              <div className="relative z-10 px-gutter-xl py-16 pb-24 flex flex-col items-center gap-gutter-md text-white max-w-3xl mx-auto">
+                <EditableText as="span" value={d.eyebrow} onChange={(v) => setField('eyebrow', v)} previewMode={previewMode} className="font-mono text-mono-sm uppercase tracking-wider" style={{ color: accentColor }} />
+                <EditableText as="h1" value={d.headline} onChange={(v) => setField('headline', v)} previewMode={previewMode} className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-[44px] leading-[1.1] font-bold'} text-white`} />
+                <EditableText as="p" value={d.subheadline} onChange={(v) => setField('subheadline', v)} previewMode={previewMode} className="font-body text-body-lg text-white/80 max-w-xl" />
+                <div className="pt-2">{renderButtonsRow(d.buttons, 'justify-center')}</div>
+              </div>
+            </div>
+            {/* Overlapping Floating Cards */}
+            <div className="px-gutter-xl -mt-14 relative z-20 max-w-5xl mx-auto">
+              <div className={`grid grid-cols-1 ${colsClass} gap-gutter-md`}>
+                {cards.map((c: any, idx: number) => (
+                  <article
+                    key={idx}
+                    className={
+                      d.darkCards
+                        ? 'rounded-lg bg-[#1E1B4B] border border-white/15 text-white p-6 shadow-xl flex flex-col items-center text-center gap-2'
+                        : 'rounded-lg bg-white border border-[#E4E4E7] text-[#0F0F10] p-6 shadow-xl flex flex-col gap-3'
+                    }
+                  >
+                    {c.value ? (
+                      <span className="font-headline text-[32px] font-bold leading-none tabular-nums" style={{ color: accentColor }}>
+                        {c.value}
+                      </span>
+                    ) : (
+                      <span
+                        className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0"
+                        style={{ backgroundColor: accentColor, color: d.darkCards ? '#FFFFFF' : '#0F0F10' }}
+                      >
+                        <span className="material-symbols-outlined text-[20px]">{c.icon}</span>
+                      </span>
+                    )}
+                    <h3 className="font-headline text-title-md font-bold">{c.title}</h3>
+                    {c.desc && <p className={`font-body text-body-sm ${d.darkCards ? 'text-white/75' : 'text-[#52525B]'}`}>{c.desc}</p>}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      case 'feat-photo-highlight':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className="text-center flex flex-col items-center gap-2">
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-[30px] font-bold" />
+              <div className="flex items-center gap-2">
+                <span className="w-10 h-[1px] bg-current opacity-20" />
+                <span className="w-2.5 h-2.5 rotate-45" style={{ backgroundColor: accentColor }} />
+                <span className="w-10 h-[1px] bg-current opacity-20" />
+              </div>
+              <EditableText as="p" value={d.subheading} onChange={(v) => setField('subheading', v)} previewMode={previewMode} className="font-body text-body-md opacity-75 max-w-xl" />
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg items-stretch`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <article
+                  key={idx}
+                  style={item.highlighted ? { backgroundColor: accentColor, color: '#FFFFFF' } : undefined}
+                  className={`rounded-md overflow-hidden border transition-shadow hover:shadow-lg flex flex-col text-center p-5 gap-4 ${
+                    item.highlighted ? 'border-transparent shadow-xl' : 'border-[#E4E4E7] bg-white text-[#0F0F10]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    disabled={previewMode}
+                    onClick={() => onOpenMedia(block.id, `items.${idx}.image`, item.image)}
+                    className="block w-full overflow-hidden rounded"
+                  >
+                    <img src={item.image.src} alt={item.image.alt} className="w-full h-40 object-cover" />
+                  </button>
+                  <h3 className="font-headline text-headline-md font-bold">{item.title}</h3>
+                  <p className={`font-body text-body-md ${item.highlighted ? 'text-white/90' : 'text-[#52525B]'}`}>
+                    {item.desc}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'feat-dark-diamonds':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className="text-center flex flex-col items-center gap-2">
+              <span className="font-mono text-mono-sm uppercase tracking-wider" style={{ color: accentColor }}>
+                {d.eyebrow}
+              </span>
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-[30px] font-bold" />
+              <span className="w-14 h-1 rounded-full" style={{ backgroundColor: accentColor }} />
+              {d.subheading && <p className="font-body text-body-md opacity-70 max-w-xl">{d.subheading}</p>}
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <article
+                  key={idx}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] p-6 flex flex-col items-center text-center gap-4 hover:border-white/25 transition-colors"
+                >
+                  <div
+                    style={{ backgroundColor: accentColor }}
+                    className={`w-12 h-12 text-white inline-flex items-center justify-center shadow-lg ${
+                      d.diamondIcons ? 'rotate-45 rounded-md' : 'rounded-full'
+                    }`}
+                  >
+                    <span className={`material-symbols-outlined text-[22px] ${d.diamondIcons ? '-rotate-45' : ''}`}>
+                      {item.icon}
+                    </span>
+                  </div>
+                  <h3 className="font-headline text-title-md font-bold text-white">{item.title}</h3>
+                  <p className="font-body text-body-sm text-white/70">{item.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
       case 'cta-banner':
         return (
           <div className={`px-gutter-xl flex flex-col items-center text-center gap-gutter-md ${maxWidthClass}`}>

@@ -128,6 +128,22 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     badge: 'SaaS',
     wireframe: 'hero',
   },
+  {
+    id: 'hdr-overlap-bar',
+    category: 'Header',
+    title: 'Hero + Overlapping USP Ribbon',
+    desc: 'Full-bleed hero with a bold 3-column icon highlight ribbon overlapping the bottom.',
+    badge: 'Pro',
+    wireframe: 'hero',
+  },
+  {
+    id: 'hdr-overlap-cards',
+    category: 'Header',
+    title: 'Hero + Overlapping Floating Cards',
+    desc: 'Deep navy or gradient hero with floating feature or KPI stat cards overlapping below.',
+    badge: 'Pro',
+    wireframe: 'cols3',
+  },
 
   // FEATURES & CTA
   {
@@ -161,6 +177,22 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     desc: 'High-impact studio banner with headline and customizable button row.',
     badge: 'CTA',
     wireframe: 'hero',
+  },
+  {
+    id: 'feat-photo-highlight',
+    category: 'Features',
+    title: 'Photo Cards + Center Highlight',
+    desc: '3-column photo feature cards where the center card pops in solid brand color.',
+    badge: 'Hartford',
+    wireframe: 'cols3',
+  },
+  {
+    id: 'feat-dark-diamonds',
+    category: 'Features',
+    title: 'Dark Grid + Glowing Diamond Icons',
+    desc: 'Sleek pitch-black 6-card feature grid with glowing diamond/circle icon badges.',
+    badge: 'Dark Pro',
+    wireframe: 'cols3',
   },
 
   // GALLERY, PEOPLE, PRICING
@@ -484,6 +516,117 @@ export function createBlockFromVariant(variant: BlockVariant): BlockInstance {
             alt: WORKSPACE_IMAGES[5].alt,
             title: WORKSPACE_IMAGES[5].title,
           },
+        },
+      };
+    case 'hdr-overlap-bar':
+      return {
+        id,
+        variant,
+        category: 'Header',
+        label: 'Header · USP Ribbon',
+        style: { bgColor: '#141414', textColor: '#FFFFFF', accentColor: '#E11D48', paddingY: 0, imageHeight: 420 },
+        data: {
+          eyebrow: 'GROWTH & STRATEGY',
+          headline: 'We make the creative solutions for your business!',
+          subheadline:
+            'We provide full-stack strategy, design, and engineering solutions to scale ambitious teams to the next level.',
+          buttons: [createButton('Check It Out', '#services', 'primary', 'lg')],
+          image: {
+            id: `${id}-img`,
+            src: WORKSPACE_IMAGES[6].src,
+            alt: WORKSPACE_IMAGES[6].alt,
+            title: 'Creative Business Team',
+          },
+          highlights: [
+            { icon: 'verified_user', title: 'Trusted Services', desc: 'We have trusted customers worldwide' },
+            { icon: 'support_agent', title: '24/7 Support', desc: '+1 (503) 555-0194 · Direct desk' },
+            { icon: 'emoji_events', title: 'Well Experienced', desc: '15+ years of proven delivery' },
+          ],
+        },
+      };
+    case 'hdr-overlap-cards':
+      return {
+        id,
+        variant,
+        category: 'Header',
+        label: 'Header · Floating Cards',
+        style: { bgColor: '#18233B', textColor: '#FFFFFF', accentColor: '#FACC15', paddingY: 0, imageHeight: 380 },
+        data: {
+          eyebrow: 'CREATIVE DIGITAL STUDIO',
+          headline: 'Headline that grabs people’s attention',
+          subheadline: 'A powerful, clear value proposition highlighting your flagship services and craft.',
+          buttons: [
+            createButton('LEARN MORE', '#services', 'primary', 'lg'),
+            createButton('PROJECTS', '#gallery', 'secondary', 'lg'),
+          ],
+          darkCards: false,
+          image: {
+            id: `${id}-img`,
+            src: WORKSPACE_IMAGES[0].src,
+            alt: WORKSPACE_IMAGES[0].alt,
+            title: 'Studio Hero Backdrop',
+          },
+          cards: [
+            { icon: 'palette', value: '', title: 'BRAND IDENTITY', desc: 'Distinct visual systems, logos, and editorial brand guidelines.' },
+            { icon: 'design_services', value: '', title: 'UI / UX DESIGN', desc: 'Conversion-focused web apps and responsive mobile interfaces.' },
+            { icon: 'code', value: '', title: 'DEVELOPMENT', desc: 'Clean, lightning-fast code engineered for SEO and performance.' },
+          ],
+        },
+      };
+    case 'feat-photo-highlight':
+      return {
+        id,
+        variant,
+        category: 'Features',
+        label: 'Features · Photo Highlight',
+        anchorId: 'services',
+        style: { bgColor: '#FFFFFF', textColor: '#18181B', accentColor: '#E11D48', paddingY: 56 },
+        data: {
+          heading: 'Our Features',
+          subheading: 'World’s Best Services We Provide To Grow Your Business',
+          items: [
+            {
+              title: 'SEO Friendly',
+              desc: 'Clean semantic markup, meta tags, and lightning load speeds engineered to rank higher.',
+              highlighted: false,
+              image: { id: `${id}-p1`, src: WORKSPACE_IMAGES[6].src, alt: 'SEO Friendly', title: 'SEO Friendly' },
+            },
+            {
+              title: 'Creative Design',
+              desc: 'Bold editorial layouts and bespoke visual hierarchy crafted to convert every visitor.',
+              highlighted: true,
+              image: { id: `${id}-p2`, src: WORKSPACE_IMAGES[5].src, alt: 'Creative Design', title: 'Creative Design' },
+            },
+            {
+              title: 'Digital Services',
+              desc: 'Full-cycle consulting, launch support, and analytics tailored to your growth targets.',
+              highlighted: false,
+              image: { id: `${id}-p3`, src: WORKSPACE_IMAGES[4].src, alt: 'Digital Services', title: 'Digital Services' },
+            },
+          ],
+        },
+      };
+    case 'feat-dark-diamonds':
+      return {
+        id,
+        variant,
+        category: 'Features',
+        label: 'Features · Dark Grid',
+        anchorId: 'services',
+        style: { bgColor: '#0D0E12', textColor: '#FAFAFA', accentColor: '#14B8A6', paddingY: 56 },
+        data: {
+          eyebrow: 'OUR SERVICES',
+          heading: 'We provide the best services',
+          subheading: 'Engineered with modular precision, responsive layouts, and modern dark-mode craft.',
+          diamondIcons: true,
+          items: [
+            { icon: 'laptop_mac', title: 'Pixel Perfect Design', desc: 'Crisp spacing, clean typography, and razor-sharp visual balance.' },
+            { icon: 'shopping_cart', title: 'Commerce Ready', desc: 'Product showcases, pricing tiers, and seamless inquiry checkout.' },
+            { icon: 'groups', title: 'Satisfied Clients', desc: 'Trusted by startups, agencies, and enterprise leaders globally.' },
+            { icon: 'bolt', title: 'Ultra-Fast Speed', desc: 'Zero bloat static output scoring 98+ on Core Web Vitals.' },
+            { icon: 'shield', title: 'Enterprise Security', desc: 'Clean static HTML & SSL-ready hosting with zero vulnerabilities.' },
+            { icon: 'auto_awesome', title: 'Fully Customizable', desc: 'Edit colors, logos, fonts, and layouts visually in seconds.' },
+          ],
         },
       };
     case 'cta-banner':
