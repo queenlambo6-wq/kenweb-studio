@@ -32,8 +32,11 @@ import { DEFAULT_WIDGETS, WidgetsModal } from './components/WidgetsModal';
 import { LandingPage } from './components/LandingPage';
 import { AuthModal, AuthMode } from './components/AuthModal';
 import { PageTransitionLoader } from './components/PageTransitionLoader';
+import { StudioTaskbar } from './components/StudioTaskbar';
+import { ProjectsModal } from './components/ProjectsModal';
 
 const STORAGE_PROJECT_KEY = 'kenweb_studio_project_v2';
+const STORAGE_SAVED_PROJECTS_KEY = 'beni_saved_projects_v1';
 const STORAGE_USER_BLOCKS_KEY = 'kenweb_studio_user_blocks_v1';
 const STORAGE_SESSION_KEY = 'kenweb_studio_session_v1';
 const STORAGE_ASSETS_KEY = 'kenweb_studio_assets_v1';
@@ -70,6 +73,22 @@ function loadInitialProject(): SiteProject {
     // ignore corrupt storage
   }
   return { ...buildKestrelProject(), widgets: DEFAULT_WIDGETS };
+}
+
+function loadInitialSavedProjects(activeProject: SiteProject): SiteProject[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_SAVED_PROJECTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SiteProject[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const exists = parsed.some((p) => p.id === activeProject.id);
+        return exists ? parsed : [activeProject, ...parsed];
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return [activeProject];
 }
 
 function loadInitialUserBlocks(): SavedUserBlock[] {
@@ -123,6 +142,14 @@ export default function App() {
   });
 
   const [project, setProject] = useState<SiteProject>(loadInitialProject);
+  const [savedProjects, setSavedProjects] = useState<SiteProject[]>(() =>
+    loadInitialSavedProjects(loadInitialProject())
+  );
+  const [historyPast, setHistoryPast] = useState<SiteProject[]>([]);
+  const [historyFuture, setHistoryFuture] = useState<SiteProject[]>([]);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
   const [userBlocks, setUserBlocks] = useState<SavedUserBlock[]>(loadInitialUserBlocks);
   const [assets, setAssets] = useState<StoredAsset[]>(loadInitialAssets);
   const [activeView, setActiveView] = useState<StudioView>('builder');
@@ -164,6 +191,13 @@ export default function App() {
     }, 340);
   };
 
+  const showSaveToast = (msg: string) => {
+    setSaveToast(msg);
+    window.setTimeout(() => {
+      setSaveToast((curr) => (curr === msg ? null : curr));
+    }, 2200);
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_PROJECT_KEY, JSON.stringify(project));
@@ -171,6 +205,18 @@ export default function App() {
     } catch {
       setSaveStatusText('Local storage full');
     }
+    setSavedProjects((prev) => {
+      const exists = prev.some((p) => p.id === project.id);
+      const next = exists
+        ? prev.map((p) => (p.id === project.id ? project : p))
+        : [project, ...prev];
+      try {
+        localStorage.setItem(STORAGE_SAVED_PROJECTS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore quota issues
+      }
+      return next;
+    });
     if (user) {
       fetch('/api/project', {
         method: 'PUT',
@@ -185,6 +231,15 @@ export default function App() {
         });
     }
   }, [project, user]);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
 
   useEffect(() => {
     try {
@@ -226,8 +281,148 @@ export default function App() {
     return project.pages.find((p) => p.id === project.activePageId) || project.pages[0];
   }, [project]);
 
+  const commitProjectChange = (updater: (prev: SiteProject) => SiteProject) => {
+    setProject((prev) => {
+      setHistoryPast((past) => [...past.slice(-29), prev]);
+      setHistoryFuture([]);
+      return updater(prev);
+    });
+  };
+
+  const handleUndo = () => {
+    setHistoryPast((past) => {
+      if (past.length === 0) return past;
+      const previous = past[past.length - 1];
+      setHistoryFuture((future) => [project, ...future.slice(0, 29)]);
+      setProject(previous);
+      showSaveToast('Undid last change');
+      return past.slice(0, -1);
+    });
+  };
+
+  const handleRedo = () => {
+    setHistoryFuture((future) => {
+      if (future.length === 0) return future;
+      const next = future[0];
+      setHistoryPast((past) => [...past.slice(-29), project]);
+      setProject(next);
+      showSaveToast('Redid change');
+      return future.slice(1);
+    });
+  };
+
+  const handleSaveNow = () => {
+    const stamped: SiteProject = { ...project, lastSavedAt: new Date().toISOString() };
+    setProject(stamped);
+    showSaveToast('Project Saved!');
+  };
+
+  const handleOpenSavedProject = (target: SiteProject) => {
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setSelectedBlockId(null);
+    setProject({ ...target, widgets: target.widgets || DEFAULT_WIDGETS });
+    showSaveToast(`Opened ${target.name}`);
+    if (activeView !== 'builder') {
+      navigateWithLoader('builder', `Opening ${target.name}...`);
+    }
+  };
+
+  const handleSaveCurrentAsCopy = () => {
+    const copy: SiteProject = {
+      ...structuredClone(project),
+      id: `proj-${Date.now().toString(36)}`,
+      name: `${project.name} (Copy)`,
+      slug: `${project.slug}-copy`,
+      lastSavedAt: new Date().toISOString(),
+    };
+    setSavedProjects((prev) => {
+      const next = [copy, ...prev];
+      try {
+        localStorage.setItem(STORAGE_SAVED_PROJECTS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    setProject(copy);
+    showSaveToast('Saved Copy!');
+  };
+
+  const handleDeleteSavedProject = (projectId: string) => {
+    setSavedProjects((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((p) => p.id !== projectId);
+      try {
+        localStorage.setItem(STORAGE_SAVED_PROJECTS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      if (project.id === projectId && next[0]) {
+        setProject(next[0]);
+      }
+      return next;
+    });
+  };
+
+  const handleImportProjectFile = (imported: SiteProject) => {
+    setHistoryPast([]);
+    setHistoryFuture([]);
+    setSelectedBlockId(null);
+    setProject({ ...imported, widgets: imported.widgets || DEFAULT_WIDGETS });
+    showSaveToast(`Imported ${imported.name}`);
+    if (activeView !== 'builder') {
+      navigateWithLoader('builder', `Opening ${imported.name}...`);
+    }
+  };
+
+  const handleInstallApp = async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch {
+        // ignore
+      }
+      setDeferredInstallPrompt(null);
+    } else {
+      alert(
+        'To install Beni Web Builder as a desktop app:\n\n1. In Chrome or Edge, click the "Install" icon in the address bar (or Menu → Save and Share → Install Beni Web Builder).\n2. On Windows, you can also run installer/Install-Beni-Web-Builder.bat from the project folder to create Desktop & Start Menu shortcuts.'
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (!user) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        handleSaveNow();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isEditing) return;
+      if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   const mutateActivePageBlocks = (updater: (blocks: BlockInstance[]) => BlockInstance[]) => {
-    setProject((prev) => ({
+    commitProjectChange((prev) => ({
       ...prev,
       lastSavedAt: new Date().toISOString(),
       pages: prev.pages.map((p) =>
@@ -371,14 +566,30 @@ export default function App() {
   };
 
   const handleSelectTemplate = (tpl: TemplateDefinition) => {
-    const nextProject = { ...tpl.buildProject(), widgets: project.widgets || DEFAULT_WIDGETS };
+    const built = tpl.buildProject();
+    const nextProject: SiteProject = {
+      ...built,
+      id: `${built.id}-${Date.now().toString(36)}`,
+      lastSavedAt: new Date().toISOString(),
+      widgets: project.widgets || DEFAULT_WIDGETS,
+    };
+    setHistoryPast([]);
+    setHistoryFuture([]);
     setSelectedBlockId(null);
     setProject(nextProject);
   };
 
   const handleStartBlank = () => {
+    const blank = buildBlankProject();
+    setHistoryPast([]);
+    setHistoryFuture([]);
     setSelectedBlockId(null);
-    setProject({ ...buildBlankProject(), widgets: project.widgets || DEFAULT_WIDGETS });
+    setProject({
+      ...blank,
+      id: `blank-${Date.now().toString(36)}`,
+      lastSavedAt: new Date().toISOString(),
+      widgets: project.widgets || DEFAULT_WIDGETS,
+    });
     navigateWithLoader('builder', 'Creating Blank Canvas...');
   };
 
@@ -575,6 +786,36 @@ export default function App() {
         project={project}
         onUpdateOutputPath={(path) => setProject((prev) => ({ ...prev, localOutputPath: path }))}
         onClose={() => setExportOpen(false)}
+      />
+
+      <ProjectsModal
+        isOpen={projectsOpen}
+        projects={savedProjects}
+        activeProjectId={project.id}
+        onOpenProject={handleOpenSavedProject}
+        onSaveCurrentAsCopy={handleSaveCurrentAsCopy}
+        onDeleteProject={handleDeleteSavedProject}
+        onImportProjectFile={handleImportProjectFile}
+        onCreateNewBlank={handleStartBlank}
+        onClose={() => setProjectsOpen(false)}
+      />
+
+      <StudioTaskbar
+        projectName={project.name}
+        activePageId={activePage.id}
+        blocksCount={activePage.blocks.length}
+        savedProjectsCount={savedProjects.length}
+        lastSavedAt={project.lastSavedAt}
+        saveToast={saveToast}
+        viewport={viewport}
+        canUndo={historyPast.length > 0}
+        canRedo={historyFuture.length > 0}
+        canInstallApp={true}
+        onSaveNow={handleSaveNow}
+        onOpenProjects={() => setProjectsOpen(true)}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        onInstallApp={handleInstallApp}
       />
     </div>
   );

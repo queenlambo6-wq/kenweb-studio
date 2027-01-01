@@ -610,7 +610,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
             }
           }}
           aria-label="Toggle block library drawer"
-          className="fixed bottom-16 md:bottom-5 right-4 md:right-5 z-30 w-12 h-12 rounded-full bg-brand-cyan text-light-on-primary border border-light-primary shadow-lg flex items-center justify-center hover:bg-light-primary transition-colors duration-state-change"
+          className="fixed bottom-14 right-4 md:right-5 z-30 w-12 h-12 rounded-full bg-brand-cyan text-light-on-primary border border-light-primary shadow-lg flex items-center justify-center hover:bg-light-primary transition-colors duration-state-change"
         >
           <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
             {blockDrawerOpen && !selectedBlock ? 'close' : 'add'}
