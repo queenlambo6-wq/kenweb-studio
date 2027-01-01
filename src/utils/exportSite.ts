@@ -278,7 +278,7 @@ function renderBlockHtml(block: BlockInstance): string {
   }
 }
 
-const STANDALONE_CSS = `:root { --primary: #006575; --primary-hover: #008093; --bg: #FAF9F6; --surface: #FFFFFF; --surface-low: #F4F2ED; --text: #181C1E; --muted: #3E494B; --border: #C7C9C5; }
+const STANDALONE_CSS = `:root { --primary: #EA580C; --primary-hover: #C2410C; --bg: #FAFAFA; --surface: #FFFFFF; --surface-low: #F4F4F5; --text: #0F0F10; --muted: #52525B; --border: #E4E4E7; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font-family: "Source Sans 3", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }

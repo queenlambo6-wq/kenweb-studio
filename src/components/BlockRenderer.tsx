@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { BlockButton, BlockInstance, MediaItem, ViewportMode } from '../types/studio';
 import { createButton } from '../data/catalog';
 
@@ -75,10 +75,11 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   const d = block.data;
   const st = block.style || {};
   const isCompact = viewport === 'mobile';
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const bgColor = st.bgColor;
   const textColor = st.textColor;
-  const accentColor = st.accentColor || '#006575';
+  const accentColor = st.accentColor || '#EA580C';
   const paddingY = st.paddingY ?? 32;
   const fontScale = st.fontScale ?? 1;
   const imgHeight = st.imageHeight ?? 280;
@@ -310,6 +311,106 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
     switch (block.variant) {
       case 'menu-clean':
       case 'menu-dark':
+      case 'menu-centered': {
+        const allLinks: string[] =
+          block.variant === 'menu-centered'
+            ? [...(d.leftLinks || []), ...(d.rightLinks || [])]
+            : d.links || [];
+        const menuStyle: 'slide' | 'overlay' | 'floating' = d.mobileMenuStyle || 'overlay';
+
+        if (isCompact) {
+          return (
+            <nav className={`px-4 relative ${maxWidthClass}`}>
+              <div className="flex items-center justify-between gap-2">
+                {renderBrandLogo(block.variant === 'menu-dark')}
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen((o) => !o)}
+                  aria-label="Toggle mobile menu"
+                  aria-expanded={mobileNavOpen}
+                  className="w-9 h-9 rounded border border-current/20 inline-flex flex-col items-center justify-center gap-[4px] hover:border-light-primary transition-colors"
+                >
+                  {mobileNavOpen ? (
+                    <span className="material-symbols-outlined text-[20px]">close</span>
+                  ) : (
+                    <>
+                      <span className="w-4 h-[2px] bg-current rounded-full" />
+                      <span className="w-4 h-[2px] bg-current rounded-full" />
+                      <span className="w-4 h-[2px] bg-current rounded-full" />
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {mobileNavOpen && (
+                <div
+                  className={
+                    menuStyle === 'overlay'
+                      ? 'mt-3 rounded-lg bg-[#0F0F10] text-white p-5 flex flex-col gap-4 shadow-2xl border border-white/10 animate-kw-enter'
+                      : menuStyle === 'floating'
+                      ? 'mt-3 rounded-xl bg-white text-[#0F0F10] p-4 flex flex-col gap-3 shadow-xl border-2 border-[#EA580C] animate-kw-enter'
+                      : 'mt-3 pt-3 border-t border-current/15 flex flex-col gap-3 animate-kw-enter'
+                  }
+                >
+                  <div className="flex flex-col gap-2">
+                    {allLinks.map((link, idx) => (
+                      <a
+                        key={idx}
+                        href={`#${link.toLowerCase()}`}
+                        onClick={(e) => {
+                          if (!previewMode) e.preventDefault();
+                          setMobileNavOpen(false);
+                        }}
+                        className={
+                          menuStyle === 'overlay'
+                            ? 'font-headline text-headline-md text-white hover:text-[#FB923C] flex items-center justify-between py-1 border-b border-white/10'
+                            : menuStyle === 'floating'
+                            ? 'font-body text-label-lg text-[#0F0F10] hover:text-[#EA580C] flex items-center gap-2.5 py-1.5 px-2 rounded hover:bg-[#FFF0E6]'
+                            : 'font-body text-label-lg py-1.5 hover:opacity-75'
+                        }
+                      >
+                        {menuStyle === 'floating' && (
+                          <span className="font-mono text-[11px] text-[#EA580C]">0{idx + 1}</span>
+                        )}
+                        <span>{link}</span>
+                        {menuStyle === 'overlay' && (
+                          <span className="material-symbols-outlined text-[16px] text-[#FB923C]">
+                            arrow_forward
+                          </span>
+                        )}
+                      </a>
+                    ))}
+                  </div>
+                  <div className="pt-1">{renderButtonsRow(d.buttons, 'justify-start', true)}</div>
+                </div>
+              )}
+            </nav>
+          );
+        }
+
+        if (block.variant === 'menu-centered') {
+          return (
+            <nav className={`px-gutter-xl grid grid-cols-1 md:grid-cols-3 items-center gap-gutter-md ${maxWidthClass}`}>
+              <div className="flex flex-wrap items-center gap-gutter-md font-body text-label-md">
+                {(d.leftLinks || []).map((link: string, idx: number) => (
+                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
+                    {link}
+                  </a>
+                ))}
+              </div>
+              <div className="flex justify-center">{renderBrandLogo(false)}</div>
+              <div className="flex flex-wrap items-center justify-end gap-gutter-md font-body text-label-md">
+                {(d.rightLinks || []).map((link: string, idx: number) => (
+                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
+                    {link}
+                  </a>
+                ))}
+                {renderButtonsRow(d.buttons, 'justify-end', true)}
+              </div>
+            </nav>
+          );
+        }
+
         return (
           <nav className={`px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md ${maxWidthClass}`}>
             {renderBrandLogo(block.variant === 'menu-dark')}
@@ -337,28 +438,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </div>
           </nav>
         );
-
-      case 'menu-centered':
-        return (
-          <nav className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} items-center gap-gutter-md ${maxWidthClass}`}>
-            <div className="flex flex-wrap items-center gap-gutter-md font-body text-label-md">
-              {(d.leftLinks || []).map((link: string, idx: number) => (
-                <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
-                  {link}
-                </a>
-              ))}
-            </div>
-            <div className="flex justify-center">{renderBrandLogo(false)}</div>
-            <div className="flex flex-wrap items-center justify-end gap-gutter-md font-body text-label-md">
-              {(d.rightLinks || []).map((link: string, idx: number) => (
-                <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
-                  {link}
-                </a>
-              ))}
-              {renderButtonsRow(d.buttons, 'justify-end', true)}
-            </div>
-          </nav>
-        );
+      }
 
       case 'hdr-split':
         return (

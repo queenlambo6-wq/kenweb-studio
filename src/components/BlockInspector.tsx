@@ -148,8 +148,39 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                   max={64}
                   value={style.logoHeight ?? 28}
                   onChange={(e) => onUpdateStyle(block.id, { logoHeight: Number(e.target.value) })}
-                  className="w-full accent-[#006575]"
+                  className="w-full accent-[#EA580C]"
                 />
+              </div>
+            )}
+            {block.category === 'Menu' && (
+              <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Mobile 3-Line Menu Style
+                </span>
+                <div className="grid grid-cols-3 gap-1">
+                  {(
+                    [
+                      { id: 'overlay', label: 'Dark Bold' },
+                      { id: 'floating', label: 'Floating' },
+                      { id: 'slide', label: 'Minimal' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateData(block.id, (prev) => ({ ...prev, mobileMenuStyle: opt.id }))
+                      }
+                      className={`py-1.5 rounded font-body text-[11px] font-semibold border transition-colors ${
+                        (d.mobileMenuStyle || 'overlay') === opt.id
+                          ? 'bg-light-primary text-white border-light-primary'
+                          : 'bg-white text-light-on-surface border-light-outline-variant hover:border-light-primary'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </section>
@@ -344,7 +375,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                   step={10}
                   value={style.imageHeight ?? 280}
                   onChange={(e) => onUpdateStyle(block.id, { imageHeight: Number(e.target.value) })}
-                  className="w-full accent-[#006575]"
+                  className="w-full accent-[#EA580C]"
                 />
               </div>
 
@@ -362,7 +393,7 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                   step={2}
                   value={style.borderRadius ?? 4}
                   onChange={(e) => onUpdateStyle(block.id, { borderRadius: Number(e.target.value) })}
-                  className="w-full accent-[#006575]"
+                  className="w-full accent-[#EA580C]"
                 />
               </div>
             </>

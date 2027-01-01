@@ -20,14 +20,14 @@ export const BLOCK_CATEGORIES: BlockCategory[] = [
 ];
 
 export const COLOR_PRESETS = [
-  { name: 'Pure White', bg: '#FFFFFF', text: '#181C1E', accent: '#006575' },
-  { name: 'Warm Paper', bg: '#FAF9F6', text: '#181C1E', accent: '#006575' },
-  { name: 'Soft Sand', bg: '#F4F2ED', text: '#181C1E', accent: '#006575' },
-  { name: 'Mist Cyan', bg: '#E6F4F7', text: '#11353C', accent: '#006575' },
-  { name: 'Warm Cream', bg: '#FFF7ED', text: '#431407', accent: '#B45309' },
-  { name: 'Studio Slate', bg: '#181C1E', text: '#F4F6F7', accent: '#72D4EA' },
-  { name: 'Midnight Navy', bg: '#0F172A', text: '#F8FAFC', accent: '#38BDF8' },
-  { name: 'Deep Cyan', bg: '#004E5A', text: '#FFFFFF', accent: '#FFB778' },
+  { name: 'Pure White', bg: '#FFFFFF', text: '#0F0F10', accent: '#EA580C' },
+  { name: 'Crisp Light', bg: '#FAFAFA', text: '#0F0F10', accent: '#EA580C' },
+  { name: 'Soft Zinc', bg: '#F4F4F5', text: '#0F0F10', accent: '#EA580C' },
+  { name: 'Warm Peach', bg: '#FFF7ED', text: '#431407', accent: '#EA580C' },
+  { name: 'Vivid Orange', bg: '#EA580C', text: '#FFFFFF', accent: '#0F0F10' },
+  { name: 'Jet Black', bg: '#0F0F10', text: '#FAFAFA', accent: '#F97316' },
+  { name: 'Charcoal', bg: '#18181B', text: '#FAFAFA', accent: '#FB923C' },
+  { name: 'Deep Burnt', bg: '#7C2D12', text: '#FFFFFF', accent: '#FDBA74' },
 ];
 
 export const WORKSPACE_IMAGES = [

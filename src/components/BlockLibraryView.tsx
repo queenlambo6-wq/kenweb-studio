@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BLOCK_CATALOG, BLOCK_CATEGORIES } from '../data/catalog';
 import { BlockCatalogItem, BlockCategory, BlockVariant } from '../types/studio';
 import { BlockPreviewModal } from './BlockPreviewModal';
+import { BlockMiniPreview } from './BlockMiniPreview';
 
 interface BlockLibraryViewProps {
   activePageId: string;
@@ -168,9 +169,7 @@ export const BlockLibraryView: React.FC<BlockLibraryViewProps> = ({
               className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col justify-between gap-gutter-md h-full"
             >
               <div className="flex flex-col gap-gutter-sm">
-                <div className="p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
-                  {renderWireframe(item.wireframe)}
-                </div>
+                <BlockMiniPreview variant={item.id} />
                 <div className="flex items-center justify-between gap-gutter-sm">
                   <h2 className="font-headline text-title-md text-light-on-surface">
                     {item.title}

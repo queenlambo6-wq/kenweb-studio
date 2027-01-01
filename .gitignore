@@ -5,3 +5,5 @@ server/data
 server/uploads
 *.local
 .DS_Store
+
+.vercel

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StudioView, UserAccount, ViewportMode } from '../types/studio';
 
 interface TopBarProps {
@@ -51,6 +51,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onQuickPublish,
   saveStatusText,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const breadcrumbLabel =
     activeView === 'builder'
       ? activePageName
@@ -261,7 +263,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
           )}
 
-          {/* Signed-in User Pill + Admin Panel Button */}
+          {/* Signed-in User Pill + Admin Panel Button + Mobile 3-Line Hamburger */}
           <div className="flex items-center gap-1.5 pl-1 border-l border-light-outline-variant">
             <button
               type="button"
@@ -278,7 +280,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
             <span
               title={`${user.name} (${user.email})`}
-              className="w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container font-headline text-label-sm inline-flex items-center justify-center shrink-0"
+              className="hidden sm:inline-flex w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container font-headline text-label-sm items-center justify-center shrink-0"
             >
               {user.name.slice(0, 1).toUpperCase()}
             </span>
@@ -287,36 +289,94 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={onSignOut}
               title="Sign Out"
               aria-label="Sign Out"
-              className="w-7 h-7 rounded inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error transition-colors"
+              className="hidden sm:inline-flex w-7 h-7 rounded items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-error transition-colors"
             >
               <span className="material-symbols-outlined text-[17px]">logout</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-label="Open studio navigation menu"
+              className="md:hidden w-8 h-8 rounded bg-light-inverse-surface text-white inline-flex flex-col items-center justify-center gap-[3.5px]"
+            >
+              {mobileMenuOpen ? (
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              ) : (
+                <>
+                  <span className="w-4 h-[2px] bg-white rounded-full" />
+                  <span className="w-4 h-[2px] bg-[#FB923C] rounded-full" />
+                  <span className="w-4 h-[2px] bg-white rounded-full" />
+                </>
+              )}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Bar (< md) */}
-      <nav
-        aria-label="Mobile studio navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-14 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant grid grid-cols-6 px-1"
-      >
-        {VIEW_TABS.map((tab) => {
-          const isActive = activeView === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onSelectView(tab.id)}
-              className={`flex flex-col items-center justify-center gap-0.5 font-body text-[11px] transition-colors ${
-                isActive ? 'text-light-primary font-semibold' : 'text-light-on-surface-variant'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[20px]">{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {/* Stylish Collapsible Mobile Studio Drawer (< md) */}
+      {mobileMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 top-12 z-50 bg-black/55 backdrop-blur-sm"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="mx-3 mt-3 rounded-xl bg-[#0F0F10] text-white border border-white/15 shadow-2xl p-4 flex flex-col gap-3 animate-kw-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-[#FB923C]">
+                Kenweb Studio Menu
+              </span>
+              <span className="font-body text-body-sm text-white/70">{user.name}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {VIEW_TABS.map((tab) => {
+                const isActive = activeView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectView(tab.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-lg font-body text-label-md transition-colors ${
+                      isActive
+                        ? 'bg-[#EA580C] text-white shadow-sm'
+                        : 'bg-white/5 text-white/85 hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">{tab.icon}</span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectView('admin');
+                  setMobileMenuOpen(false);
+                }}
+                className="flex-1 py-2 rounded-lg bg-white/10 text-white font-body text-label-md hover:bg-white/15"
+              >
+                Admin Panel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onSignOut();
+                }}
+                className="px-4 py-2 rounded-lg bg-red-600/20 text-red-300 font-body text-label-md hover:bg-red-600/30"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };

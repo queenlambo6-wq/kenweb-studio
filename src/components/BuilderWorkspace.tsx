@@ -16,6 +16,7 @@ import { BlockRenderer } from './BlockRenderer';
 import { BlockInspector } from './BlockInspector';
 import { DEFAULT_WIDGETS } from './WidgetsModal';
 import { BlockPreviewModal } from './BlockPreviewModal';
+import { BlockMiniPreview } from './BlockMiniPreview';
 
 interface BuilderWorkspaceProps {
   project: SiteProject;
@@ -496,17 +497,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
                       }}
                       className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm cursor-pointer hover:border-light-primary transition-colors duration-state-change"
                     >
-                      <div className="h-16 rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-sm flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <span className="w-16 h-2 rounded bg-light-outline-variant" />
-                          <span className="font-mono text-mono-sm text-light-primary">{item.badge}</span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-gutter-xs">
-                          <span className="h-5 rounded bg-light-surface-container-lowest border border-light-outline-variant" />
-                          <span className="h-5 rounded bg-light-surface-container-lowest border border-light-outline-variant" />
-                          <span className="h-5 rounded bg-light-surface-container-lowest border border-light-outline-variant" />
-                        </div>
-                      </div>
+                      <BlockMiniPreview variant={item.id} compact />
                       <div className="flex items-center justify-between gap-gutter-sm">
                         <h3 className="font-headline text-title-md text-light-on-surface truncate">{item.title}</h3>
                         <div className="flex items-center gap-1 shrink-0">
