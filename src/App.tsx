@@ -1,0 +1,567 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BlockInstance,
+  BlockStyle,
+  BlockVariant,
+  MediaItem,
+  PageSeoMeta,
+  PluginEntry,
+  SavedUserBlock,
+  SiteProject,
+  SiteWidgetsConfig,
+  StoredAsset,
+  StudioView,
+  TemplateDefinition,
+  UserAccount,
+  ViewportMode,
+} from './types/studio';
+import { buildBlankProject, buildKestrelProject } from './data/templates';
+import { createBlockFromVariant, nextBlockId, WORKSPACE_IMAGES } from './data/catalog';
+import { TopBar } from './components/TopBar';
+import { BuilderWorkspace } from './components/BuilderWorkspace';
+import { TemplateGalleryView } from './components/TemplateGalleryView';
+import { BlockLibraryView } from './components/BlockLibraryView';
+import { PublishingView } from './components/PublishingView';
+import { AssetLibraryView } from './components/AssetLibraryView';
+import { DEFAULT_PLUGINS, SeoPluginsView } from './components/SeoPluginsView';
+import { AdminPanelView } from './components/AdminPanelView';
+import { ThemeCustomizerModal } from './components/ThemeCustomizerModal';
+import { MediaModal } from './components/MediaModal';
+import { ExportModal } from './components/ExportModal';
+import { DEFAULT_WIDGETS, WidgetsModal } from './components/WidgetsModal';
+import { LandingPage } from './components/LandingPage';
+import { AuthModal, AuthMode } from './components/AuthModal';
+import { PageTransitionLoader } from './components/PageTransitionLoader';
+
+const STORAGE_PROJECT_KEY = 'kenweb_studio_project_v2';
+const STORAGE_USER_BLOCKS_KEY = 'kenweb_studio_user_blocks_v1';
+const STORAGE_SESSION_KEY = 'kenweb_studio_session_v1';
+const STORAGE_ASSETS_KEY = 'kenweb_studio_assets_v1';
+
+const DEMO_ASSETS: StoredAsset[] = [
+  { id: 'demo-1', name: 'Kestrel Pavilion', category: 'Architecture', src: WORKSPACE_IMAGES[0].src, alt: WORKSPACE_IMAGES[0].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-2', name: 'Alder Courtyard House', category: 'Architecture', src: WORKSPACE_IMAGES[1].src, alt: WORKSPACE_IMAGES[1].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-3', name: 'Cedar Ridge Interior', category: 'Architecture', src: WORKSPACE_IMAGES[2].src, alt: WORKSPACE_IMAGES[2].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-4', name: 'Elena Vance Portrait', category: 'People', src: WORKSPACE_IMAGES[3].src, alt: WORKSPACE_IMAGES[3].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-5', name: 'Alder & Bean Roasters', category: 'Lifestyle', src: WORKSPACE_IMAGES[4].src, alt: WORKSPACE_IMAGES[4].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-6', name: 'Pulse Analytics UI', category: 'Product', src: WORKSPACE_IMAGES[5].src, alt: WORKSPACE_IMAGES[5].alt, isDemo: true, addedAt: '2027-01-01' },
+  { id: 'demo-7', name: 'Northwind Studio Desk', category: 'Lifestyle', src: WORKSPACE_IMAGES[6].src, alt: WORKSPACE_IMAGES[6].alt, isDemo: true, addedAt: '2027-01-01' },
+];
+
+function loadInitialSession(): UserAccount | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_SESSION_KEY);
+    return raw ? (JSON.parse(raw) as UserAccount) : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialProject(): SiteProject {
+  try {
+    const raw = localStorage.getItem(STORAGE_PROJECT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SiteProject;
+      if (parsed && Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+        return { ...parsed, widgets: parsed.widgets || DEFAULT_WIDGETS };
+      }
+    }
+  } catch {
+    // ignore corrupt storage
+  }
+  return { ...buildKestrelProject(), widgets: DEFAULT_WIDGETS };
+}
+
+function loadInitialUserBlocks(): SavedUserBlock[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_USER_BLOCKS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SavedUserBlock[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function loadInitialAssets(): StoredAsset[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_ASSETS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as StoredAsset[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return DEMO_ASSETS;
+}
+
+function setNestedMedia(obj: Record<string, any>, path: string, nextMedia: MediaItem): Record<string, any> {
+  const parts = path.split('.');
+  const clone = structuredClone(obj);
+  let cursor: any = clone;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const key = parts[i];
+    cursor = cursor[key];
+    if (!cursor) return clone;
+  }
+  cursor[parts[parts.length - 1]] = nextMedia;
+  return clone;
+}
+
+export default function App() {
+  const [user, setUser] = useState<UserAccount | null>(loadInitialSession);
+  const [authModal, setAuthModal] = useState<{ open: boolean; mode: AuthMode }>({
+    open: false,
+    mode: 'login',
+  });
+  const [transitionState, setTransitionState] = useState<{ visible: boolean; label: string }>({
+    visible: false,
+    label: '',
+  });
+
+  const [project, setProject] = useState<SiteProject>(loadInitialProject);
+  const [userBlocks, setUserBlocks] = useState<SavedUserBlock[]>(loadInitialUserBlocks);
+  const [assets, setAssets] = useState<StoredAsset[]>(loadInitialAssets);
+  const [activeView, setActiveView] = useState<StudioView>('builder');
+  const [viewport, setViewport] = useState<ViewportMode>('desktop');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [pagesDrawerOpen, setPagesDrawerOpen] = useState(false);
+  const [blockDrawerOpen, setBlockDrawerOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [widgetsOpen, setWidgetsOpen] = useState(false);
+  const [fontsOpen, setFontsOpen] = useState(false);
+  const [publishSignal, setPublishSignal] = useState(0);
+  const [saveStatusText, setSaveStatusText] = useState('Saved locally');
+  const [mediaModalState, setMediaModalState] = useState<{
+    open: boolean;
+    blockId: string;
+    fieldPath: string;
+    media: MediaItem | null;
+  }>({ open: false, blockId: '', fieldPath: '', media: null });
+
+  const navigateWithLoader = (nextView: StudioView, customLabel?: string) => {
+    if (nextView === activeView && !customLabel) return;
+    const labels: Record<StudioView, string> = {
+      builder: 'Opening Visual Builder...',
+      templates: 'Loading Template Gallery...',
+      assets: 'Opening Asset Vault...',
+      blocks: 'Loading Block Library...',
+      seo: 'Running Kenweb SEO Pro...',
+      publishing: 'Preparing Publishing Suite...',
+      admin: 'Loading Admin Control Panel...',
+    };
+    setTransitionState({ visible: true, label: customLabel || labels[nextView] });
+    window.setTimeout(() => {
+      setActiveView(nextView);
+      if (nextView !== 'builder') setPreviewMode(false);
+      setTransitionState({ visible: false, label: '' });
+    }, 340);
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_PROJECT_KEY, JSON.stringify(project));
+      setSaveStatusText('Saved locally');
+    } catch {
+      setSaveStatusText('Local storage full');
+    }
+    if (user) {
+      fetch('/api/project', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, project }),
+      })
+        .then((r) => {
+          if (r.ok) setSaveStatusText('Synced to backend');
+        })
+        .catch(() => {
+          // stay gracefully in offline local mode
+        });
+    }
+  }, [project, user]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_USER_BLOCKS_KEY, JSON.stringify(userBlocks));
+    } catch {
+      // ignore
+    }
+  }, [userBlocks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ASSETS_KEY, JSON.stringify(assets));
+    } catch {
+      // ignore
+    }
+  }, [assets]);
+
+  const handleAuthSuccess = (account: UserAccount) => {
+    localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(account));
+    setAuthModal({ open: false, mode: 'login' });
+    setTransitionState({ visible: true, label: `Welcome, ${account.name} — Launching Studio...` });
+    window.setTimeout(() => {
+      setUser(account);
+      setTransitionState({ visible: false, label: '' });
+    }, 450);
+  };
+
+  const handleSignOut = () => {
+    localStorage.removeItem(STORAGE_SESSION_KEY);
+    setTransitionState({ visible: true, label: 'Signing out...' });
+    window.setTimeout(() => {
+      setUser(null);
+      setTransitionState({ visible: false, label: '' });
+    }, 300);
+  };
+
+  const activePage = useMemo(() => {
+    return project.pages.find((p) => p.id === project.activePageId) || project.pages[0];
+  }, [project]);
+
+  const mutateActivePageBlocks = (updater: (blocks: BlockInstance[]) => BlockInstance[]) => {
+    setProject((prev) => ({
+      ...prev,
+      lastSavedAt: new Date().toISOString(),
+      pages: prev.pages.map((p) =>
+        p.id === activePage.id ? { ...p, blocks: updater(p.blocks) } : p
+      ),
+    }));
+  };
+
+  const handleInsertBlock = (variant: BlockVariant) => {
+    const newBlock = createBlockFromVariant(variant);
+    mutateActivePageBlocks((blocks) => [...blocks, newBlock]);
+  };
+
+  const handleInsertAssetAsBlock = (asset: StoredAsset) => {
+    const block = createBlockFromVariant('img-frame');
+    block.data.image = {
+      id: `${block.id}-img`,
+      src: asset.src,
+      alt: asset.alt,
+      title: asset.name,
+    };
+    block.data.caption = asset.alt || asset.name;
+    mutateActivePageBlocks((blocks) => [...blocks, block]);
+  };
+
+  const handleInsertUserBlock = (saved: SavedUserBlock) => {
+    const cloned: BlockInstance = {
+      ...structuredClone(saved.block),
+      id: nextBlockId('usr'),
+    };
+    mutateActivePageBlocks((blocks) => [...blocks, cloned]);
+  };
+
+  const handleMoveBlock = (blockId: string, dir: -1 | 1) => {
+    mutateActivePageBlocks((blocks) => {
+      const idx = blocks.findIndex((b) => b.id === blockId);
+      if (idx < 0) return blocks;
+      const target = idx + dir;
+      if (target < 0 || target >= blocks.length) return blocks;
+      const next = [...blocks];
+      const [item] = next.splice(idx, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
+  };
+
+  const handleRemoveBlock = (blockId: string) => {
+    mutateActivePageBlocks((blocks) => blocks.filter((b) => b.id !== blockId));
+  };
+
+  const handleSaveUserBlock = (block: BlockInstance) => {
+    const entry: SavedUserBlock = {
+      id: nextBlockId('saved'),
+      name: `${block.label} (${activePage.name})`,
+      category: block.category,
+      block: structuredClone(block),
+      savedAt: new Date().toISOString(),
+    };
+    setUserBlocks((prev) => [entry, ...prev]);
+    setSaveStatusText('Saved to User Blocks');
+  };
+
+  const handleUpdateBlockData = (
+    blockId: string,
+    patch: (prev: Record<string, any>) => Record<string, any>
+  ) => {
+    mutateActivePageBlocks((blocks) =>
+      blocks.map((b) => (b.id === blockId ? { ...b, data: patch(b.data) } : b))
+    );
+  };
+
+  const handleUpdateBlockStyle = (blockId: string, patch: Partial<BlockStyle>) => {
+    mutateActivePageBlocks((blocks) =>
+      blocks.map((b) =>
+        b.id === blockId ? { ...b, style: { ...(b.style || {}), ...patch } } : b
+      )
+    );
+  };
+
+  const handleOpenMedia = (blockId: string, fieldPath: string, media: MediaItem) => {
+    setMediaModalState({ open: true, blockId, fieldPath, media });
+  };
+
+  const handleSaveMedia = (updated: MediaItem) => {
+    const { blockId, fieldPath } = mediaModalState;
+    handleUpdateBlockData(blockId, (prev) => setNestedMedia(prev, fieldPath, updated));
+  };
+
+  const handleCreatePage = (name: string) => {
+    const baseSlug =
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'page';
+    let fileId = `${baseSlug}.html`;
+    let suffix = 2;
+    while (project.pages.some((p) => p.id === fileId)) {
+      fileId = `${baseSlug}-${suffix}.html`;
+      suffix += 1;
+    }
+    setProject((prev) => ({
+      ...prev,
+      activePageId: fileId,
+      pages: [
+        ...prev.pages,
+        {
+          id: fileId,
+          name,
+          blocks: [
+            createBlockFromVariant('menu-clean'),
+            createBlockFromVariant('hdr-full'),
+            createBlockFromVariant('ftr-dark'),
+          ],
+        },
+      ],
+    }));
+  };
+
+  const handleDeletePage = (pageId: string) => {
+    if (pageId === 'index.html') return;
+    setProject((prev) => {
+      const remaining = prev.pages.filter((p) => p.id !== pageId);
+      return {
+        ...prev,
+        activePageId: prev.activePageId === pageId ? remaining[0].id : prev.activePageId,
+        pages: remaining,
+      };
+    });
+  };
+
+  const handleSelectTemplate = (tpl: TemplateDefinition) => {
+    const nextProject = { ...tpl.buildProject(), widgets: project.widgets || DEFAULT_WIDGETS };
+    setSelectedBlockId(null);
+    setProject(nextProject);
+  };
+
+  const handleStartBlank = () => {
+    setSelectedBlockId(null);
+    setProject({ ...buildBlankProject(), widgets: project.widgets || DEFAULT_WIDGETS });
+    navigateWithLoader('builder', 'Creating Blank Canvas...');
+  };
+
+  // Gate: Users must sign in to access the Studio
+  if (!user) {
+    return (
+      <>
+        <PageTransitionLoader visible={transitionState.visible} label={transitionState.label} />
+        <LandingPage onOpenAuth={(mode) => setAuthModal({ open: true, mode })} />
+        <AuthModal
+          isOpen={authModal.open}
+          initialMode={authModal.mode}
+          onClose={() => setAuthModal((s) => ({ ...s, open: false }))}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="h-screen flex flex-col bg-light-surface overflow-hidden">
+      <PageTransitionLoader visible={transitionState.visible} label={transitionState.label} />
+
+      <TopBar
+        activeView={activeView}
+        onSelectView={(v) => navigateWithLoader(v)}
+        user={user}
+        onSignOut={handleSignOut}
+        siteSlug={project.slug}
+        activePageName={activePage.name}
+        activePageId={activePage.id}
+        viewport={viewport}
+        onViewportChange={setViewport}
+        previewMode={previewMode}
+        onTogglePreview={() => {
+          setPreviewMode((prev) => {
+            const next = !prev;
+            if (next) {
+              setPagesDrawerOpen(false);
+              setBlockDrawerOpen(false);
+              setSelectedBlockId(null);
+            } else if (window.innerWidth >= 1024) {
+              setBlockDrawerOpen(true);
+            }
+            return next;
+          });
+        }}
+        onTogglePagesDrawer={() => setPagesDrawerOpen((o) => !o)}
+        onOpenFonts={() => setFontsOpen(true)}
+        onOpenWidgets={() => setWidgetsOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
+        onStartBlank={handleStartBlank}
+        onQuickPublish={() => setPublishSignal((s) => s + 1)}
+        saveStatusText={saveStatusText}
+      />
+
+      {activeView === 'builder' && (
+        <BuilderWorkspace
+          project={project}
+          activePage={activePage}
+          viewport={viewport}
+          previewMode={previewMode}
+          pagesDrawerOpen={pagesDrawerOpen}
+          blockDrawerOpen={blockDrawerOpen}
+          selectedBlockId={selectedBlockId}
+          userBlocks={userBlocks}
+          onClosePagesDrawer={() => setPagesDrawerOpen(false)}
+          onToggleBlockDrawer={(force) =>
+            setBlockDrawerOpen((prev) => (typeof force === 'boolean' ? force : !prev))
+          }
+          onSelectBlock={(id) => setSelectedBlockId(id)}
+          onSelectPage={(pageId) => {
+            setSelectedBlockId(null);
+            setProject((p) => ({ ...p, activePageId: pageId }));
+          }}
+          onCreatePage={handleCreatePage}
+          onDeletePage={handleDeletePage}
+          onInsertBlock={handleInsertBlock}
+          onInsertUserBlock={handleInsertUserBlock}
+          onMoveBlock={handleMoveBlock}
+          onRemoveBlock={(id) => {
+            if (selectedBlockId === id) setSelectedBlockId(null);
+            handleRemoveBlock(id);
+          }}
+          onSaveUserBlock={handleSaveUserBlock}
+          onUpdateBlockStyle={handleUpdateBlockStyle}
+          onUpdateBlockData={handleUpdateBlockData}
+          onOpenMedia={handleOpenMedia}
+          onOpenWidgets={() => setWidgetsOpen(true)}
+        />
+      )}
+
+      {activeView === 'templates' && (
+        <TemplateGalleryView
+          onSelectTemplate={handleSelectTemplate}
+          onStartBlank={handleStartBlank}
+          onOpenBuilder={() => navigateWithLoader('builder', 'Loading Template into Builder...')}
+        />
+      )}
+
+      {activeView === 'assets' && (
+        <AssetLibraryView
+          assets={assets}
+          onUploadAsset={(asset) => setAssets((prev) => [asset, ...prev])}
+          onDeleteAsset={(id) => setAssets((prev) => prev.filter((a) => a.id !== id))}
+          onInsertImageBlock={handleInsertAssetAsBlock}
+        />
+      )}
+
+      {activeView === 'blocks' && (
+        <BlockLibraryView
+          activePageId={activePage.id}
+          userBlockCount={userBlocks.length}
+          onAddBlock={(variant) => handleInsertBlock(variant)}
+          onOpenBuilder={() => navigateWithLoader('builder')}
+        />
+      )}
+
+      {activeView === 'seo' && (
+        <SeoPluginsView
+          project={{ ...project, plugins: project.plugins || DEFAULT_PLUGINS }}
+          onUpdatePageSeo={(pageId: string, seo: PageSeoMeta) =>
+            setProject((prev) => ({
+              ...prev,
+              pages: prev.pages.map((p) => (p.id === pageId ? { ...p, seo } : p)),
+            }))
+          }
+          onUpdatePlugins={(plugins: PluginEntry[]) =>
+            setProject((prev) => ({ ...prev, plugins }))
+          }
+        />
+      )}
+
+      {activeView === 'publishing' && (
+        <PublishingView
+          project={project}
+          publishSignal={publishSignal}
+          onUpdateProjectMeta={(patch) => setProject((prev) => ({ ...prev, ...patch }))}
+        />
+      )}
+
+      {activeView === 'admin' && (
+        <AdminPanelView
+          currentUser={user}
+          currentProject={{ ...project, plugins: project.plugins || DEFAULT_PLUGINS }}
+          localAssets={assets}
+        />
+      )}
+
+      <MediaModal
+        isOpen={mediaModalState.open}
+        media={mediaModalState.media}
+        pages={project.pages}
+        assets={assets}
+        onUploadAsset={(asset) => setAssets((prev) => [asset, ...prev])}
+        onClose={() => setMediaModalState((s) => ({ ...s, open: false }))}
+        onSave={handleSaveMedia}
+      />
+
+      <WidgetsModal
+        isOpen={widgetsOpen}
+        widgets={project.widgets || DEFAULT_WIDGETS}
+        onChange={(nextWidgets: SiteWidgetsConfig) =>
+          setProject((prev) => ({ ...prev, widgets: nextWidgets }))
+        }
+        onClose={() => setWidgetsOpen(false)}
+      />
+
+      <ThemeCustomizerModal
+        isOpen={fontsOpen}
+        headingFont={project.headingFont || 'Outfit'}
+        bodyFont={project.bodyFont || 'Source Sans 3'}
+        primaryColor={project.primaryColor || '#006575'}
+        onChange={(patch) => setProject((prev) => ({ ...prev, ...patch }))}
+        onApplyPrimaryToBlocks={(color) =>
+          setProject((prev) => ({
+            ...prev,
+            primaryColor: color,
+            pages: prev.pages.map((p) => ({
+              ...p,
+              blocks: p.blocks.map((b) => ({
+                ...b,
+                style: { ...(b.style || {}), accentColor: color },
+              })),
+            })),
+          }))
+        }
+        onClose={() => setFontsOpen(false)}
+      />
+
+      <ExportModal
+        isOpen={exportOpen}
+        project={project}
+        onUpdateOutputPath={(path) => setProject((prev) => ({ ...prev, localOutputPath: path }))}
+        onClose={() => setExportOpen(false)}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+.canvas-block:hover .block-toolbar,
+.canvas-block:focus-within .block-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.block-toolbar {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.preview-mode .block-toolbar {
+  display: none !important;
+}
+
+[contenteditable='true']:focus {
+  outline: 1px dashed #006575;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Studio Premium Animations */
+@keyframes kwFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kwFloatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes kwLoaderBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  60% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes kwPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(8, 145, 178, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(8, 145, 178, 0);
+  }
+}
+
+.animate-kw-enter {
+  animation: kwFadeSlideUp 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.animate-kw-enter-delay-1 {
+  animation: kwFadeSlideUp 420ms cubic-bezier(0.2, 0, 0, 1) 80ms both;
+}
+
+.animate-kw-enter-delay-2 {
+  animation: kwFadeSlideUp 520ms cubic-bezier(0.2, 0, 0, 1) 160ms both;
+}
+
+.animate-kw-float {
+  animation: kwFloatSlow 5s ease-in-out infinite;
+}
+
+.animate-kw-loader {
+  animation: kwLoaderBar 650ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-kw-pulse-ring {
+  animation: kwPulseRing 2.2s infinite;
+}
+
+/* Premium subtle dot-grid background for drafting canvas */
+.studio-canvas-bg {
+  background-color: #f0eee8;
+  background-image: radial-gradient(#c7c9c5 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+
+/* Global Site Typography Pairing on Canvas */
+.kw-canvas-typography {
+  font-family: var(--kw-body-font, "Source Sans 3", sans-serif);
+}
+.kw-canvas-typography h1,
+.kw-canvas-typography h2,
+.kw-canvas-typography h3,
+.kw-canvas-typography .font-headline {
+  font-family: var(--kw-heading-font, "Outfit", sans-serif);
+}

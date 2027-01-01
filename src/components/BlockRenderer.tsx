@@ -1,0 +1,1387 @@
+import React from 'react';
+import { BlockButton, BlockInstance, MediaItem, ViewportMode } from '../types/studio';
+import { createButton } from '../data/catalog';
+
+interface EditableTextProps {
+  value: string;
+  onChange: (next: string) => void;
+  previewMode: boolean;
+  as?: 'span' | 'h1' | 'h2' | 'h3' | 'p' | 'div';
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+const EditableText: React.FC<EditableTextProps> = ({
+  value,
+  onChange,
+  previewMode,
+  as = 'span',
+  className = '',
+  style,
+}) => {
+  const Tag = as;
+  if (previewMode) {
+    return (
+      <Tag className={className} style={style}>
+        {value}
+      </Tag>
+    );
+  }
+  return (
+    <Tag
+      contentEditable
+      suppressContentEditableWarning
+      style={style}
+      onBlur={(e: React.FocusEvent<HTMLElement>) => {
+        const next = e.currentTarget.textContent ?? '';
+        if (next !== value) onChange(next);
+      }}
+      className={`${className} outline-none focus:bg-light-primary/10 rounded px-0.5`}
+    >
+      {value}
+    </Tag>
+  );
+};
+
+interface BlockRendererProps {
+  block: BlockInstance;
+  index: number;
+  total: number;
+  viewport: ViewportMode;
+  previewMode: boolean;
+  isSelected: boolean;
+  onSelect: (blockId: string) => void;
+  onMove: (blockId: string, dir: -1 | 1) => void;
+  onRemove: (blockId: string) => void;
+  onSaveUserBlock: (block: BlockInstance) => void;
+  onUpdateData: (blockId: string, patch: (prev: Record<string, any>) => Record<string, any>) => void;
+  onOpenMedia: (blockId: string, fieldPath: string, media: MediaItem) => void;
+}
+
+export const BlockRenderer: React.FC<BlockRendererProps> = ({
+  block,
+  index,
+  total,
+  viewport,
+  previewMode,
+  isSelected,
+  onSelect,
+  onMove,
+  onRemove,
+  onSaveUserBlock,
+  onUpdateData,
+  onOpenMedia,
+}) => {
+  const d = block.data;
+  const st = block.style || {};
+  const isCompact = viewport === 'mobile';
+
+  const bgColor = st.bgColor;
+  const textColor = st.textColor;
+  const accentColor = st.accentColor || '#006575';
+  const paddingY = st.paddingY ?? 32;
+  const fontScale = st.fontScale ?? 1;
+  const imgHeight = st.imageHeight ?? 280;
+  const imgRadius = st.borderRadius ?? 4;
+  const logoHeight = st.logoHeight ?? 28;
+  const textAlign = st.textAlign;
+  const maxWidthClass =
+    st.maxWidth === 'narrow'
+      ? 'max-w-3xl mx-auto'
+      : st.maxWidth === 'standard'
+      ? 'max-w-5xl mx-auto'
+      : 'w-full';
+
+  const setField = (key: string, val: any) => {
+    onUpdateData(block.id, (prev) => ({ ...prev, [key]: val }));
+  };
+
+  const handleQuickAddButton = () => {
+    const nextBtn = createButton('New Button', '#contact', 'primary', 'md');
+    onUpdateData(block.id, (prev) => ({
+      ...prev,
+      buttons: [...(Array.isArray(prev.buttons) ? prev.buttons : []), nextBtn],
+    }));
+    onSelect(block.id);
+  };
+
+  const renderBrandLogo = (darkBg = false) => (
+    <div className="flex items-center gap-gutter-sm group/logo">
+      {d.logoUrl ? (
+        <button
+          type="button"
+          disabled={previewMode}
+          onClick={() => onSelect(block.id)}
+          title="Click to replace or resize logo"
+          className="flex items-center gap-2 rounded focus:outline-none"
+        >
+          <img
+            src={d.logoUrl}
+            alt={d.brand || 'Brand logo'}
+            style={{ height: `${logoHeight}px` }}
+            className="w-auto object-contain"
+          />
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={previewMode}
+          onClick={() => onSelect(block.id)}
+          title="Click to upload custom logo"
+          className="w-6 h-6 rounded bg-light-primary text-light-on-primary inline-flex items-center justify-center font-headline text-label-sm shrink-0 hover:opacity-90"
+          style={{ backgroundColor: accentColor, color: darkBg ? '#00171B' : '#FFFFFF' }}
+        >
+          {(d.brand || 'K').slice(0, 1).toUpperCase()}
+        </button>
+      )}
+      <EditableText
+        as="span"
+        value={d.brand || 'STUDIO'}
+        onChange={(v) => setField('brand', v)}
+        previewMode={previewMode}
+        className="font-headline text-title-md tracking-tight"
+      />
+      {!previewMode && (
+        <button
+          type="button"
+          onClick={() => onSelect(block.id)}
+          className="opacity-0 group-hover/logo:opacity-100 px-1.5 py-0.5 rounded bg-light-inverse-surface text-light-inverse-on-surface font-mono text-[10px] transition-opacity"
+        >
+          Logo
+        </button>
+      )}
+    </div>
+  );
+
+  const renderButtonsRow = (
+    buttons: BlockButton[] | undefined,
+    alignClass = 'justify-start',
+    compact = false
+  ) => {
+    const list = Array.isArray(buttons) ? buttons : [];
+    return (
+      <div className={`flex flex-wrap items-center gap-gutter-sm ${alignClass}`}>
+        {list.map((btn) => {
+          const sizeClass =
+            btn.size === 'sm'
+              ? 'px-3 py-1 text-label-md'
+              : btn.size === 'lg'
+              ? 'px-6 py-3 text-label-lg'
+              : 'px-4 py-2 text-label-lg';
+
+          let btnStyle: React.CSSProperties = {};
+          let variantClass = '';
+          if (btn.bgColor) {
+            btnStyle = { backgroundColor: btn.bgColor, color: btn.textColor || '#FFFFFF' };
+          } else if (btn.style === 'primary') {
+            btnStyle = { backgroundColor: accentColor, color: '#FFFFFF' };
+          } else if (btn.style === 'amber') {
+            btnStyle = { backgroundColor: '#D97706', color: '#FFFFFF' };
+          } else if (btn.style === 'whatsapp') {
+            btnStyle = { backgroundColor: '#25D366', color: '#FFFFFF' };
+          } else if (btn.style === 'ghost') {
+            variantClass = 'border border-transparent hover:underline';
+          } else {
+            variantClass = 'border border-current bg-transparent';
+          }
+
+          return (
+            <a
+              key={btn.id}
+              href={btn.href || '#'}
+              onClick={(e) => {
+                if (!previewMode) {
+                  e.preventDefault();
+                  onSelect(block.id);
+                }
+              }}
+              style={btnStyle}
+              className={`inline-flex items-center justify-center rounded font-body transition-opacity hover:opacity-90 ${sizeClass} ${variantClass}`}
+            >
+              <EditableText
+                as="span"
+                value={btn.label}
+                onChange={(v) => {
+                  const next = list.map((b) => (b.id === btn.id ? { ...b, label: v } : b));
+                  setField('buttons', next);
+                }}
+                previewMode={previewMode}
+              />
+            </a>
+          );
+        })}
+        {!previewMode && !compact && (
+          <button
+            type="button"
+            onClick={handleQuickAddButton}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-dashed border-current/40 opacity-60 hover:opacity-100 font-mono text-[11px] transition-opacity"
+          >
+            <span className="material-symbols-outlined text-[14px]">add</span>
+            Button
+          </button>
+        )}
+      </div>
+    );
+  };
+
+  const primaryMedia = (): { path: string; item: MediaItem } | null => {
+    if (d.image) return { path: 'image', item: d.image };
+    if (block.variant === 'gal-2up' && d.items?.[0]?.image) {
+      return { path: 'items.0.image', item: d.items[0].image };
+    }
+    if (block.variant === 'ppl-pricing' && d.person?.image) {
+      return { path: 'person.image', item: d.person.image };
+    }
+    if (block.variant === 'ppl-cards' && d.members?.[0]?.image) {
+      return { path: 'members.0.image', item: d.members[0].image };
+    }
+    return null;
+  };
+
+  const mediaShortcut = primaryMedia();
+
+  const toolbar = !previewMode && (
+    <div className="block-toolbar absolute top-2.5 right-2.5 z-20 flex items-center gap-gutter-xs bg-light-inverse-surface text-light-inverse-on-surface px-gutter-sm py-gutter-xs rounded border border-light-outline shadow-sm">
+      <span className="font-mono text-mono-sm px-gutter-xs">{block.label}</span>
+      <button
+        type="button"
+        onClick={() => onSelect(block.id)}
+        className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded bg-brand-cyan text-light-on-primary font-body text-label-sm hover:bg-light-primary"
+      >
+        <span className="material-symbols-outlined text-[14px]">tune</span> Style
+      </button>
+      {mediaShortcut && (
+        <button
+          type="button"
+          onClick={() => onOpenMedia(block.id, mediaShortcut.path, mediaShortcut.item)}
+          className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-body text-label-sm hover:bg-light-primary-container"
+        >
+          <span className="material-symbols-outlined text-[14px]">image</span> Media
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onSaveUserBlock(block)}
+        title="Save to User Blocks"
+        aria-label="Save to User Blocks"
+        className="p-gutter-xs hover:text-light-inverse-primary"
+      >
+        <span className="material-symbols-outlined text-[16px]">bookmark_add</span>
+      </button>
+      <button
+        type="button"
+        disabled={index === 0}
+        onClick={() => onMove(block.id, -1)}
+        aria-label="Move block up"
+        className="p-gutter-xs hover:text-light-inverse-primary disabled:opacity-35"
+      >
+        <span className="material-symbols-outlined text-[16px]">arrow_upward</span>
+      </button>
+      <button
+        type="button"
+        disabled={index === total - 1}
+        onClick={() => onMove(block.id, 1)}
+        aria-label="Move block down"
+        className="p-gutter-xs hover:text-light-inverse-primary disabled:opacity-35"
+      >
+        <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onRemove(block.id)}
+        aria-label="Remove block"
+        className="p-gutter-xs hover:text-light-error-container"
+      >
+        <span className="material-symbols-outlined text-[16px]">delete</span>
+      </button>
+    </div>
+  );
+
+  const sectionInlineStyle: React.CSSProperties = {
+    backgroundColor: bgColor,
+    color: textColor,
+    paddingTop: `${paddingY}px`,
+    paddingBottom: `${paddingY}px`,
+    textAlign: textAlign,
+    fontSize: `${fontScale}em`,
+  };
+
+  const renderContent = () => {
+    switch (block.variant) {
+      case 'menu-clean':
+      case 'menu-dark':
+        return (
+          <nav className={`px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md ${maxWidthClass}`}>
+            {renderBrandLogo(block.variant === 'menu-dark')}
+            <div className="flex flex-wrap items-center gap-gutter-lg font-body text-label-md">
+              {(d.links || []).map((link: string, idx: number) => (
+                <a
+                  key={idx}
+                  href={`#${link.toLowerCase()}`}
+                  onClick={(e) => !previewMode && e.preventDefault()}
+                  className="opacity-85 hover:opacity-100"
+                >
+                  <EditableText
+                    as="span"
+                    value={link}
+                    onChange={(v) => {
+                      const next = [...d.links];
+                      next[idx] = v;
+                      setField('links', next);
+                    }}
+                    previewMode={previewMode}
+                  />
+                </a>
+              ))}
+              {renderButtonsRow(d.buttons, 'justify-end', true)}
+            </div>
+          </nav>
+        );
+
+      case 'menu-centered':
+        return (
+          <nav className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} items-center gap-gutter-md ${maxWidthClass}`}>
+            <div className="flex flex-wrap items-center gap-gutter-md font-body text-label-md">
+              {(d.leftLinks || []).map((link: string, idx: number) => (
+                <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
+                  {link}
+                </a>
+              ))}
+            </div>
+            <div className="flex justify-center">{renderBrandLogo(false)}</div>
+            <div className="flex flex-wrap items-center justify-end gap-gutter-md font-body text-label-md">
+              {(d.rightLinks || []).map((link: string, idx: number) => (
+                <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
+                  {link}
+                </a>
+              ))}
+              {renderButtonsRow(d.buttons, 'justify-end', true)}
+            </div>
+          </nav>
+        );
+
+      case 'hdr-split':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} items-center gap-gutter-xl ${maxWidthClass}`}>
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} flex flex-col gap-gutter-md min-w-0`}>
+              <EditableText
+                as="span"
+                value={d.eyebrow}
+                onChange={(v) => setField('eyebrow', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm"
+                style={{ color: accentColor }}
+              />
+              <EditableText
+                as="h1"
+                value={d.headline}
+                onChange={(v) => setField('headline', v)}
+                previewMode={previewMode}
+                className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-display-lg-mobile xl:text-display-lg'}`}
+              />
+              <EditableText
+                as="p"
+                value={d.subheadline}
+                onChange={(v) => setField('subheadline', v)}
+                previewMode={previewMode}
+                className="font-body text-body-lg opacity-80 max-w-prose"
+              />
+              <div className="pt-gutter-xs">
+                {renderButtonsRow(d.buttons, textAlign === 'center' ? 'justify-center' : 'justify-start')}
+              </div>
+            </div>
+            <div className={isCompact ? '' : 'lg:col-span-6'}>
+              <button
+                type="button"
+                disabled={previewMode}
+                onClick={() => onOpenMedia(block.id, 'image', d.image)}
+                style={{ borderRadius: `${imgRadius}px` }}
+                className="block w-full text-left group/img relative overflow-hidden border border-light-outline-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary disabled:cursor-default"
+              >
+                <img
+                  src={d.image.src}
+                  alt={d.image.alt}
+                  title={d.image.title}
+                  style={{ height: `${imgHeight}px` }}
+                  className="w-full object-cover"
+                />
+                {!previewMode && (
+                  <span className="absolute bottom-2 right-2 bg-light-inverse-surface text-light-inverse-on-surface px-gutter-sm py-gutter-xs rounded font-body text-label-sm opacity-90 group-hover/img:opacity-100">
+                    Click to edit image
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        );
+
+      case 'hdr-full':
+        return (
+          <div className={`px-gutter-xl flex flex-col items-center text-center gap-gutter-md ${maxWidthClass}`}>
+            <EditableText
+              as="span"
+              value={d.eyebrow}
+              onChange={(v) => setField('eyebrow', v)}
+              previewMode={previewMode}
+              className="font-mono text-mono-sm"
+              style={{ color: accentColor }}
+            />
+            <EditableText
+              as="h1"
+              value={d.headline}
+              onChange={(v) => setField('headline', v)}
+              previewMode={previewMode}
+              className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-display-lg'} max-w-2xl`}
+            />
+            <EditableText
+              as="p"
+              value={d.subheadline}
+              onChange={(v) => setField('subheadline', v)}
+              previewMode={previewMode}
+              className="font-body text-body-lg opacity-80 max-w-xl"
+            />
+            <div className="pt-gutter-xs">{renderButtonsRow(d.buttons, 'justify-center')}</div>
+          </div>
+        );
+
+      case 'hdr-cover':
+        return (
+          <div
+            className="relative overflow-hidden flex items-center"
+            style={{ minHeight: `${imgHeight}px` }}
+          >
+            <img
+              src={d.image.src}
+              alt={d.image.alt}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/55 to-black/35" />
+            <div className={`relative z-10 px-gutter-xl py-8 flex flex-col gap-gutter-md text-white ${maxWidthClass}`}>
+              <EditableText
+                as="span"
+                value={d.eyebrow}
+                onChange={(v) => setField('eyebrow', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm text-light-inverse-primary"
+              />
+              <EditableText
+                as="h1"
+                value={d.headline}
+                onChange={(v) => setField('headline', v)}
+                previewMode={previewMode}
+                className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-display-lg'} max-w-2xl text-white`}
+              />
+              <EditableText
+                as="p"
+                value={d.subheadline}
+                onChange={(v) => setField('subheadline', v)}
+                previewMode={previewMode}
+                className="font-body text-body-lg text-white/85 max-w-xl"
+              />
+              <div className="pt-gutter-xs">{renderButtonsRow(d.buttons, 'justify-start')}</div>
+            </div>
+          </div>
+        );
+
+      case 'hdr-saas':
+        return (
+          <div className={`px-gutter-xl flex flex-col items-center text-center gap-gutter-lg ${maxWidthClass}`}>
+            <div className="flex flex-col items-center gap-gutter-md max-w-2xl">
+              <EditableText
+                as="span"
+                value={d.eyebrow}
+                onChange={(v) => setField('eyebrow', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm px-3 py-1 rounded border border-current/20"
+                style={{ color: accentColor }}
+              />
+              <EditableText
+                as="h1"
+                value={d.headline}
+                onChange={(v) => setField('headline', v)}
+                previewMode={previewMode}
+                className={`font-headline ${isCompact ? 'text-display-lg-mobile' : 'text-display-lg'}`}
+              />
+              <EditableText
+                as="p"
+                value={d.subheadline}
+                onChange={(v) => setField('subheadline', v)}
+                previewMode={previewMode}
+                className="font-body text-body-lg opacity-80"
+              />
+              <div className="pt-gutter-xs">{renderButtonsRow(d.buttons, 'justify-center')}</div>
+            </div>
+            <button
+              type="button"
+              disabled={previewMode}
+              onClick={() => onOpenMedia(block.id, 'image', d.image)}
+              style={{ borderRadius: `${imgRadius}px` }}
+              className="w-full max-w-4xl overflow-hidden border border-light-outline-variant shadow-sm"
+            >
+              <img
+                src={d.image.src}
+                alt={d.image.alt}
+                style={{ height: `${imgHeight}px` }}
+                className="w-full object-cover"
+              />
+            </button>
+          </div>
+        );
+
+      case 'cta-banner':
+        return (
+          <div className={`px-gutter-xl flex flex-col items-center text-center gap-gutter-md ${maxWidthClass}`}>
+            <EditableText
+              as="span"
+              value={d.eyebrow}
+              onChange={(v) => setField('eyebrow', v)}
+              previewMode={previewMode}
+              className="font-mono text-mono-sm"
+              style={{ color: accentColor }}
+            />
+            <EditableText
+              as="h2"
+              value={d.heading}
+              onChange={(v) => setField('heading', v)}
+              previewMode={previewMode}
+              className="font-headline text-headline-lg max-w-2xl"
+            />
+            <EditableText
+              as="p"
+              value={d.subheading}
+              onChange={(v) => setField('subheading', v)}
+              previewMode={previewMode}
+              className="font-body text-body-md opacity-85 max-w-xl"
+            />
+            <div className="pt-gutter-xs">{renderButtonsRow(d.buttons, 'justify-center')}</div>
+          </div>
+        );
+
+      case 'tst-cards':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <div className="flex flex-col gap-gutter-xs">
+              <EditableText
+                as="h2"
+                value={d.heading}
+                onChange={(v) => setField('heading', v)}
+                previewMode={previewMode}
+                className="font-headline text-headline-lg"
+              />
+              <EditableText
+                as="p"
+                value={d.subheading}
+                onChange={(v) => setField('subheading', v)}
+                previewMode={previewMode}
+                className="font-body text-body-md opacity-75"
+              />
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
+              {(d.quotes || []).map((q: any, idx: number) => (
+                <article
+                  key={idx}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col justify-between gap-gutter-md"
+                >
+                  <EditableText
+                    as="p"
+                    value={q.quote}
+                    onChange={(v) => {
+                      const next = [...d.quotes];
+                      next[idx] = { ...next[idx], quote: v };
+                      setField('quotes', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-md"
+                  />
+                  <div className="pt-gutter-sm border-t border-light-outline-variant">
+                    <div className="font-headline text-title-md">{q.author}</div>
+                    <div className="font-mono text-mono-sm text-light-on-surface-variant">{q.role}</div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'feat-3col':
+      case 'feat-grid6':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <div className="flex flex-col gap-gutter-xs">
+              <EditableText
+                as="h2"
+                value={d.heading}
+                onChange={(v) => setField('heading', v)}
+                previewMode={previewMode}
+                className="font-headline text-headline-lg"
+              />
+              <EditableText
+                as="p"
+                value={d.subheading}
+                onChange={(v) => setField('subheading', v)}
+                previewMode={previewMode}
+                className="font-body text-body-md opacity-80 max-w-prose"
+              />
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg items-stretch`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <article
+                  key={idx}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col gap-gutter-sm h-full"
+                >
+                  <span className="material-symbols-outlined text-[24px]" style={{ color: accentColor }} aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <EditableText
+                    as="h3"
+                    value={item.title}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], title: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-title-md"
+                  />
+                  <EditableText
+                    as="p"
+                    value={item.desc}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], desc: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-md text-light-on-surface-variant"
+                  />
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'feat-split':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-center ${maxWidthClass}`}>
+            <div className={isCompact ? '' : 'md:col-span-6'}>
+              <button
+                type="button"
+                disabled={previewMode}
+                onClick={() => onOpenMedia(block.id, 'image', d.image)}
+                style={{ borderRadius: `${imgRadius}px` }}
+                className="block w-full overflow-hidden border border-light-outline-variant"
+              >
+                <img
+                  src={d.image.src}
+                  alt={d.image.alt}
+                  title={d.image.title}
+                  style={{ height: `${imgHeight}px` }}
+                  className="w-full object-cover"
+                />
+              </button>
+            </div>
+            <div className={`${isCompact ? '' : 'md:col-span-6'} flex flex-col gap-gutter-md`}>
+              <EditableText
+                as="h2"
+                value={d.heading}
+                onChange={(v) => setField('heading', v)}
+                previewMode={previewMode}
+                className="font-headline text-headline-lg"
+              />
+              <EditableText
+                as="p"
+                value={d.desc}
+                onChange={(v) => setField('desc', v)}
+                previewMode={previewMode}
+                className="font-body text-body-md opacity-80"
+              />
+              <ul className="flex flex-col gap-gutter-xs">
+                {(d.bullets || []).map((b: string, idx: number) => (
+                  <li key={idx} className="flex items-start gap-gutter-sm font-body text-body-md">
+                    <span className="material-symbols-outlined text-[18px] mt-0.5" style={{ color: accentColor }}>
+                      check_circle
+                    </span>
+                    <EditableText
+                      as="span"
+                      value={b}
+                      onChange={(v) => {
+                        const next = [...d.bullets];
+                        next[idx] = v;
+                        setField('bullets', next);
+                      }}
+                      previewMode={previewMode}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {renderButtonsRow(d.buttons, 'justify-start')}
+            </div>
+          </div>
+        );
+
+      case 'gal-2up':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <div className="flex items-baseline justify-between gap-gutter-md">
+              <EditableText
+                as="h2"
+                value={d.heading}
+                onChange={(v) => setField('heading', v)}
+                previewMode={previewMode}
+                className="font-headline text-headline-lg"
+              />
+              <span className="font-mono text-mono-sm opacity-75">{d.years}</span>
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-2'} gap-gutter-lg`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <figure
+                  key={idx}
+                  style={{ borderRadius: `${imgRadius}px` }}
+                  className="border border-light-outline-variant overflow-hidden bg-light-surface-container-low text-light-on-surface"
+                >
+                  <button
+                    type="button"
+                    disabled={previewMode}
+                    onClick={() => onOpenMedia(block.id, `items.${idx}.image`, item.image)}
+                    className="block w-full text-left disabled:cursor-default"
+                  >
+                    <img
+                      src={item.image.src}
+                      alt={item.image.alt}
+                      title={item.image.title}
+                      style={{ height: `${imgHeight}px` }}
+                      className="w-full object-cover"
+                    />
+                  </button>
+                  <figcaption className="p-gutter-md flex items-center justify-between gap-gutter-sm">
+                    <EditableText
+                      as="span"
+                      value={item.title}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], title: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-title-md"
+                    />
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant">{item.meta}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'ppl-pricing':
+        return (
+          <div id="team" className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} gap-gutter-lg items-stretch ${maxWidthClass}`}>
+            <article className={`${isCompact ? '' : 'lg:col-span-4'} rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col gap-gutter-md`}>
+              <div className="flex items-center gap-gutter-sm">
+                <button
+                  type="button"
+                  disabled={previewMode}
+                  onClick={() => onOpenMedia(block.id, 'person.image', d.person.image)}
+                  className="shrink-0 rounded overflow-hidden border border-light-outline-variant disabled:cursor-default"
+                >
+                  <img src={d.person.image.src} alt={d.person.image.alt} className="w-14 h-14 object-cover" />
+                </button>
+                <div className="min-w-0 flex-1">
+                  <EditableText
+                    as="h3"
+                    value={d.person.name}
+                    onChange={(v) => setField('person', { ...d.person, name: v })}
+                    previewMode={previewMode}
+                    className="font-headline text-title-md"
+                  />
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{d.person.role}</p>
+                </div>
+              </div>
+              <EditableText
+                as="p"
+                value={d.person.bio}
+                onChange={(v) => setField('person', { ...d.person, bio: v })}
+                previewMode={previewMode}
+                className="font-body text-body-md text-light-on-surface-variant"
+              />
+            </article>
+
+            {(d.tiers || []).map((tier: any, idx: number) => (
+              <article
+                key={idx}
+                className={`${isCompact ? '' : 'lg:col-span-4'} rounded border ${
+                  tier.featured ? 'border-light-primary' : 'border-light-outline-variant'
+                } bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col justify-between gap-gutter-md`}
+              >
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-mono text-mono-sm" style={{ color: tier.featured ? accentColor : undefined }}>
+                    {tier.tag}
+                  </span>
+                  <EditableText
+                    as="h3"
+                    value={tier.name}
+                    onChange={(v) => {
+                      const next = [...d.tiers];
+                      next[idx] = { ...next[idx], name: v };
+                      setField('tiers', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-headline-md"
+                  />
+                  <EditableText
+                    as="p"
+                    value={tier.price}
+                    onChange={(v) => {
+                      const next = [...d.tiers];
+                      next[idx] = { ...next[idx], price: v };
+                      setField('tiers', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-headline-lg tabular-nums"
+                    style={{ color: accentColor }}
+                  />
+                  <EditableText
+                    as="p"
+                    value={tier.desc}
+                    onChange={(v) => {
+                      const next = [...d.tiers];
+                      next[idx] = { ...next[idx], desc: v };
+                      setField('tiers', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-sm text-light-on-surface-variant"
+                  />
+                </div>
+                <a
+                  href="#contact"
+                  onClick={(e) => !previewMode && e.preventDefault()}
+                  style={tier.featured ? { backgroundColor: accentColor, color: '#FFFFFF' } : undefined}
+                  className={
+                    tier.featured
+                      ? 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded font-body text-label-md hover:opacity-90'
+                      : 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-md hover:border-light-primary'
+                  }
+                >
+                  {tier.cta}
+                </a>
+              </article>
+            ))}
+          </div>
+        );
+
+      case 'ppl-cards':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <EditableText
+              as="h2"
+              value={d.heading}
+              onChange={(v) => setField('heading', v)}
+              previewMode={previewMode}
+              className="font-headline text-headline-lg"
+            />
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
+              {(d.members || []).map((m: any, idx: number) => (
+                <article
+                  key={idx}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface p-gutter-lg flex flex-col gap-gutter-md"
+                >
+                  <div className="flex items-center gap-gutter-sm">
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      onClick={() => onOpenMedia(block.id, `members.${idx}.image`, m.image)}
+                      className="shrink-0 rounded overflow-hidden border border-light-outline-variant"
+                    >
+                      <img src={m.image.src} alt={m.image.alt} className="w-12 h-12 object-cover" />
+                    </button>
+                    <div>
+                      <h3 className="font-headline text-title-md">{m.name}</h3>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{m.role}</p>
+                    </div>
+                  </div>
+                  <p className="font-body text-body-md text-light-on-surface-variant">{m.bio}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'prc-tiers':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <EditableText
+              as="h2"
+              value={d.heading}
+              onChange={(v) => setField('heading', v)}
+              previewMode={previewMode}
+              className="font-headline text-headline-lg"
+            />
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-2'} gap-gutter-lg`}>
+              {(d.tiers || []).map((tier: any, idx: number) => (
+                <article
+                  key={idx}
+                  className={`rounded border ${
+                    tier.featured ? 'border-light-primary' : 'border-light-outline-variant'
+                  } bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col justify-between gap-gutter-md`}
+                >
+                  <div className="flex flex-col gap-gutter-xs">
+                    <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{tier.tag}</span>
+                    <h3 className="font-headline text-headline-md">{tier.name}</h3>
+                    <p className="font-headline text-headline-lg tabular-nums" style={{ color: accentColor }}>
+                      {tier.price}
+                    </p>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{tier.desc}</p>
+                  </div>
+                  <a
+                    href="#contact"
+                    onClick={(e) => !previewMode && e.preventDefault()}
+                    style={tier.featured ? { backgroundColor: accentColor, color: '#FFFFFF' } : undefined}
+                    className={
+                      tier.featured
+                        ? 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded font-body text-label-md hover:opacity-90'
+                        : 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-md hover:border-light-primary'
+                    }
+                  >
+                    {tier.cta}
+                  </a>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'frm-contact':
+        return (
+          <div className={`px-gutter-xl ${maxWidthClass}`}>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-start`}>
+              <div className={`${isCompact ? '' : 'md:col-span-5'} flex flex-col gap-gutter-sm`}>
+                <EditableText
+                  as="h2"
+                  value={d.heading}
+                  onChange={(v) => setField('heading', v)}
+                  previewMode={previewMode}
+                  className="font-headline text-headline-lg"
+                />
+                <EditableText
+                  as="p"
+                  value={d.desc}
+                  onChange={(v) => setField('desc', v)}
+                  previewMode={previewMode}
+                  className="font-body text-body-md opacity-80"
+                />
+                <div className="pt-gutter-sm flex flex-col gap-gutter-xs font-mono text-mono-sm opacity-75">
+                  <span>{d.address}</span>
+                  <span>{d.email}</span>
+                </div>
+              </div>
+              <form
+                className={`${isCompact ? '' : 'md:col-span-7'} grid grid-cols-1 sm:grid-cols-2 gap-gutter-md`}
+                onSubmit={(e) => e.preventDefault()}
+              >
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md">Name</span>
+                  <input
+                    type="text"
+                    placeholder="Your full name"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary"
+                  />
+                </label>
+                <label className="flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md">Email</span>
+                  <input
+                    type="email"
+                    placeholder="you@domain.com"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary"
+                  />
+                </label>
+                <label className="sm:col-span-2 flex flex-col gap-gutter-xs">
+                  <span className="font-body text-label-md">Project Notes</span>
+                  <textarea
+                    rows={2}
+                    placeholder="Site location, scope, and preferred timeline"
+                    className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary"
+                  />
+                </label>
+                <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-sm">
+                  {d.showWhatsApp !== false ? (
+                    <a
+                      href={`https://wa.me/${String(d.whatsappPhone || '15035550194').replace(/[^0-9]/g, '')}?text=${encodeURIComponent('Hi! I would like to discuss a project.')}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => {
+                        if (!previewMode) {
+                          e.preventDefault();
+                          onSelect(block.id);
+                        }
+                      }}
+                      className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-[#25D366] text-white font-body text-label-md hover:opacity-90"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">chat</span>
+                      <span>WhatsApp Us</span>
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex items-center gap-gutter-sm">
+                    {!previewMode && (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(block.id)}
+                        className="font-mono text-[11px] text-light-primary hover:underline"
+                      >
+                        To: {d.recipientEmail || d.email}
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      style={{ backgroundColor: accentColor, color: '#FFFFFF' }}
+                      className="px-gutter-lg py-gutter-sm rounded font-body text-label-lg hover:opacity-90"
+                    >
+                      {d.submitLabel}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+            {d.copyright && (
+              <footer className="mt-gutter-xl pt-gutter-lg border-t border-current/15 flex flex-wrap items-center justify-between gap-gutter-md font-body text-body-sm opacity-75">
+                <span>{d.copyright}</span>
+                <span>{d.footerLinks}</span>
+              </footer>
+            )}
+          </div>
+        );
+
+      case 'frm-booking':
+        return (
+          <div className={`px-gutter-xl max-w-3xl mx-auto flex flex-col gap-gutter-lg`}>
+            <div className="text-center flex flex-col gap-gutter-xs">
+              <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.eyebrow}</span>
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+              <EditableText as="p" value={d.desc} onChange={(v) => setField('desc', v)} previewMode={previewMode} className="font-body text-body-md opacity-80" />
+            </div>
+            <form className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-xl grid grid-cols-1 sm:grid-cols-2 gap-gutter-md shadow-sm" onSubmit={(e) => e.preventDefault()}>
+              <label className="flex flex-col gap-1">
+                <span className="font-body text-label-md">Full Name</span>
+                <input type="text" placeholder="Your name" className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-body text-label-md">Email</span>
+                <input type="email" placeholder="you@domain.com" className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-body text-label-md">Service</span>
+                <select className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md bg-white">
+                  {(d.services || ['Discovery Call', 'Consultation']).map((s: string, i: number) => (
+                    <option key={i}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-body text-label-md">Preferred Date</span>
+                <input type="date" className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              </label>
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-gutter-sm pt-1">
+                {d.showWhatsApp !== false ? (
+                  <a href={`https://wa.me/${String(d.whatsappPhone || '15035550194').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" onClick={(e) => !previewMode && (e.preventDefault(), onSelect(block.id))} className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#25D366] text-white font-body text-label-md">
+                    <span className="material-symbols-outlined text-[16px]">chat</span>
+                    Book via WhatsApp
+                  </a>
+                ) : <span />}
+                <button type="submit" style={{ backgroundColor: accentColor, color: '#FFFFFF' }} className="px-6 py-2 rounded font-body text-label-lg hover:opacity-90">
+                  {d.submitLabel || 'Confirm Booking'}
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+
+      case 'frm-quote':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-start ${maxWidthClass}`}>
+            <div className={`${isCompact ? '' : 'md:col-span-5'} flex flex-col gap-gutter-sm`}>
+              <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.eyebrow}</span>
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+              <EditableText as="p" value={d.desc} onChange={(v) => setField('desc', v)} previewMode={previewMode} className="font-body text-body-md opacity-80" />
+              {!previewMode && (
+                <button type="button" onClick={() => onSelect(block.id)} className="self-start font-mono text-[11px] text-light-primary hover:underline">
+                  Inbox: {d.recipientEmail || 'quotes@mystudio.com'}
+                </button>
+              )}
+            </div>
+            <form className={`${isCompact ? '' : 'md:col-span-7'} rounded-lg border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg grid grid-cols-1 sm:grid-cols-2 gap-gutter-md`} onSubmit={(e) => e.preventDefault()}>
+              <input type="text" placeholder="Your name" className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              <input type="email" placeholder="Work email" className="rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              <select className="sm:col-span-2 rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md bg-white">
+                <option value="">Select estimated budget...</option>
+                {(d.budgets || ['$2,500 – $5,000', '$5,000 – $15,000', '$15,000+']).map((b: string, i: number) => (
+                  <option key={i}>{b}</option>
+                ))}
+              </select>
+              <textarea rows={2} placeholder="Brief project scope & deadline" className="sm:col-span-2 rounded border border-light-outline-variant px-gutter-md py-2 font-body text-body-md" />
+              <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+                {d.showWhatsApp !== false ? (
+                  <a href={`https://wa.me/${String(d.whatsappPhone || '15035550194').replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" onClick={(e) => !previewMode && (e.preventDefault(), onSelect(block.id))} className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#25D366] text-white font-body text-label-md">
+                    <span className="material-symbols-outlined text-[16px]">chat</span> WhatsApp
+                  </a>
+                ) : <span />}
+                <button type="submit" style={{ backgroundColor: accentColor, color: '#FFFFFF' }} className="px-6 py-2 rounded font-body text-label-lg hover:opacity-90">
+                  {d.submitLabel || 'Request Quote'}
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+
+      case 'frm-newsletter':
+        return (
+          <div className={`px-gutter-xl flex flex-col md:flex-row items-center justify-between gap-gutter-lg ${maxWidthClass}`}>
+            <div className="flex flex-col gap-1 max-w-lg">
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-md" />
+              <EditableText as="p" value={d.desc} onChange={(v) => setField('desc', v)} previewMode={previewMode} className="font-body text-body-sm opacity-85" />
+            </div>
+            <form className="flex flex-col sm:flex-row gap-2 w-full md:w-auto" onSubmit={(e) => e.preventDefault()}>
+              <input type="email" placeholder="you@domain.com" className="rounded border border-white/30 bg-white/95 text-light-on-surface px-4 py-2 font-body text-body-md min-w-[220px]" />
+              <button type="submit" style={{ backgroundColor: accentColor, color: '#181C1E' }} className="px-5 py-2 rounded font-body text-label-lg font-semibold hover:opacity-90 shrink-0">
+                {d.submitLabel || 'Subscribe Free'}
+              </button>
+            </form>
+          </div>
+        );
+
+      case 'cnt-map':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-2'} gap-gutter-lg items-center ${maxWidthClass}`}>
+            <div className="flex flex-col gap-gutter-sm">
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+              <p className="font-body text-body-md opacity-80">{d.address}</p>
+              <p className="font-mono text-mono-sm">{d.hours}</p>
+              <p className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.email} · {d.phone}</p>
+            </div>
+            <div className="h-44 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant flex flex-col items-center justify-center gap-gutter-xs">
+              <span className="material-symbols-outlined text-[28px]" style={{ color: accentColor }}>location_on</span>
+              <span className="font-mono text-mono-sm">Offline Map Coordinate Frame</span>
+            </div>
+          </div>
+        );
+
+      case 'art-quote':
+        return (
+          <div className={`px-gutter-xl max-w-3xl mx-auto flex flex-col gap-gutter-md`}>
+            <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.eyebrow}</span>
+            <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+            <EditableText as="p" value={d.body} onChange={(v) => setField('body', v)} previewMode={previewMode} className="font-body text-body-lg opacity-80" />
+            <blockquote className="border-l-2 pl-gutter-lg py-gutter-xs flex flex-col gap-gutter-xs" style={{ borderColor: accentColor }}>
+              <EditableText as="p" value={d.quote} onChange={(v) => setField('quote', v)} previewMode={previewMode} className="font-headline text-headline-md" />
+              <span className="font-mono text-mono-sm opacity-75">{d.author}</span>
+            </blockquote>
+          </div>
+        );
+
+      case 'img-frame':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-sm ${maxWidthClass}`}>
+            <button
+              type="button"
+              disabled={previewMode}
+              onClick={() => onOpenMedia(block.id, 'image', d.image)}
+              style={{ borderRadius: `${imgRadius}px` }}
+              className="block w-full overflow-hidden border border-light-outline-variant"
+            >
+              <img src={d.image.src} alt={d.image.alt} style={{ height: `${imgHeight}px` }} className="w-full object-cover" />
+            </button>
+            <div className="flex items-center justify-between gap-gutter-md">
+              <EditableText as="p" value={d.caption} onChange={(v) => setField('caption', v)} previewMode={previewMode} className="font-body text-body-sm opacity-80" />
+              <span className="font-mono text-mono-sm opacity-75 shrink-0">{d.meta}</span>
+            </div>
+          </div>
+        );
+
+      case 'soc-links':
+        return (
+          <div className={`px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md ${maxWidthClass}`}>
+            <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-title-md" />
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              {(d.channels || []).map((ch: string, idx: number) => (
+                <span key={idx} className="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md">
+                  {ch}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'nws-list':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-lg ${maxWidthClass}`}>
+            <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
+              {(d.posts || []).map((post: any, idx: number) => (
+                <article key={idx} className="rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface p-gutter-lg flex flex-col gap-gutter-xs">
+                  <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{post.date}</span>
+                  <h3 className="font-headline text-title-md">{post.title}</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{post.summary}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'lst-faq':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-md ${maxWidthClass}`}>
+            <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
+            <div className="flex flex-col divide-y divide-current/15 border-t border-b border-current/15">
+              {(d.items || []).map((item: any, idx: number) => (
+                <div key={idx} className="py-gutter-md flex items-start gap-gutter-lg">
+                  <span className="font-mono text-mono-sm pt-0.5" style={{ color: accentColor }}>{item.step}</span>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <h3 className="font-headline text-title-md">{item.title}</h3>
+                    <p className="font-body text-body-md opacity-80">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'num-stats':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg ${maxWidthClass}`}>
+            {(d.stats || []).map((s: any, idx: number) => (
+              <div key={idx} className="rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col gap-gutter-xs">
+                <EditableText
+                  as="span"
+                  value={s.value}
+                  onChange={(v) => {
+                    const next = [...d.stats];
+                    next[idx] = { ...next[idx], value: v };
+                    setField('stats', next);
+                  }}
+                  previewMode={previewMode}
+                  className="font-headline text-display-lg-mobile tabular-nums"
+                  style={{ color: accentColor }}
+                />
+                <EditableText
+                  as="span"
+                  value={s.label}
+                  onChange={(v) => {
+                    const next = [...d.stats];
+                    next[idx] = { ...next[idx], label: v };
+                    setField('stats', next);
+                  }}
+                  previewMode={previewMode}
+                  className="font-body text-body-md text-light-on-surface-variant"
+                />
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'ftr-dark':
+        return (
+          <footer className={`px-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md font-body text-body-sm ${maxWidthClass}`}>
+            {renderBrandLogo(false)}
+            <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} className="opacity-80" />
+            <span className="opacity-80">{(d.links || []).join(' · ')}</span>
+          </footer>
+        );
+
+      case 'ftr-columns':
+        return (
+          <footer className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl`}>
+              <div className={`${isCompact ? '' : 'md:col-span-4'} flex flex-col gap-gutter-sm`}>
+                {renderBrandLogo(false)}
+                <EditableText as="p" value={d.tagline} onChange={(v) => setField('tagline', v)} previewMode={previewMode} className="font-body text-body-sm opacity-75 max-w-xs" />
+              </div>
+              <div className={`${isCompact ? '' : 'md:col-span-8'} grid grid-cols-2 sm:grid-cols-3 gap-gutter-lg`}>
+                {(d.columns || []).map((col: any, idx: number) => (
+                  <div key={idx} className="flex flex-col gap-gutter-xs">
+                    <span className="font-headline text-label-md uppercase tracking-wider opacity-90">{col.title}</span>
+                    <ul className="flex flex-col gap-1 font-body text-body-sm opacity-75">
+                      {(col.links || []).map((lnk: string, lidx: number) => (
+                        <li key={lidx}>
+                          <a href="#top" onClick={(e) => !previewMode && e.preventDefault()} className="hover:underline">
+                            {lnk}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="pt-gutter-md border-t border-current/15 flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm opacity-70">
+              <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} />
+              <span>Built offline with Kenweb Studio</span>
+            </div>
+          </footer>
+        );
+
+      case 'ftr-newsletter':
+        return (
+          <footer className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-center`}>
+              <div className={`${isCompact ? '' : 'md:col-span-6'} flex flex-col gap-gutter-sm`}>
+                {renderBrandLogo(true)}
+                <EditableText as="h3" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-md" />
+                <EditableText as="p" value={d.desc} onChange={(v) => setField('desc', v)} previewMode={previewMode} className="font-body text-body-sm opacity-75 max-w-md" />
+              </div>
+              <form className={`${isCompact ? '' : 'md:col-span-6'} flex flex-col sm:flex-row gap-gutter-sm`} onSubmit={(e) => e.preventDefault()}>
+                <input
+                  type="email"
+                  placeholder={d.placeholder || 'you@domain.com'}
+                  className="flex-1 rounded border border-white/25 bg-white/10 px-gutter-md py-gutter-sm font-body text-body-md text-white placeholder:text-white/60 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  style={{ backgroundColor: accentColor, color: '#00171B' }}
+                  className="px-gutter-lg py-gutter-sm rounded font-body text-label-lg hover:opacity-90"
+                >
+                  {d.ctaLabel || 'Subscribe'}
+                </button>
+              </form>
+            </div>
+            <div className="pt-gutter-md border-t border-white/15 flex flex-wrap items-center justify-between gap-gutter-sm font-body text-body-sm opacity-70">
+              <EditableText as="span" value={d.copyright} onChange={(v) => setField('copyright', v)} previewMode={previewMode} />
+              <span>{(d.links || []).join(' · ')}</span>
+            </div>
+          </footer>
+        );
+
+      case 'htm-raw':
+      default:
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-sm ${maxWidthClass}`}>
+            <span className="font-mono text-mono-sm" style={{ color: accentColor }}>CUSTOM HTML BLOCK</span>
+            {previewMode ? (
+              <div dangerouslySetInnerHTML={{ __html: d.code || '' }} />
+            ) : (
+              <textarea
+                rows={4}
+                value={d.code || ''}
+                onChange={(e) => setField('code', e.target.value)}
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+              />
+            )}
+          </div>
+        );
+    }
+  };
+
+  return (
+    <section
+      id={block.anchorId}
+      style={sectionInlineStyle}
+      className={`canvas-block relative group border-b border-light-outline-variant last:border-b-0 transition-colors duration-state-change ${
+        !previewMode && isSelected ? 'ring-2 ring-inset ring-brand-cyan' : ''
+      }`}
+      data-block-id={block.id}
+      data-block-type={block.category}
+    >
+      {toolbar}
+      {renderContent()}
+    </section>
+  );
+};

@@ -1,0 +1,528 @@
+import React, { useRef } from 'react';
+import { BlockButton, BlockInstance, BlockStyle } from '../types/studio';
+import { COLOR_PRESETS, createButton } from '../data/catalog';
+
+interface BlockInspectorProps {
+  block: BlockInstance;
+  onUpdateStyle: (blockId: string, patch: Partial<BlockStyle>) => void;
+  onUpdateData: (blockId: string, patch: (prev: Record<string, any>) => Record<string, any>) => void;
+  onClose: () => void;
+}
+
+export const BlockInspector: React.FC<BlockInspectorProps> = ({
+  block,
+  onUpdateStyle,
+  onUpdateData,
+  onClose,
+}) => {
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const style = block.style || {};
+  const d = block.data;
+
+  const isMenuOrFooter = block.category === 'Menu' || block.category === 'Footer';
+  const hasImage =
+    Boolean(d.image) ||
+    block.variant === 'gal-2up' ||
+    block.variant === 'hdr-cover' ||
+    block.variant === 'hdr-saas';
+  const buttons: BlockButton[] = Array.isArray(d.buttons) ? d.buttons : [];
+  const supportsButtons =
+    block.category === 'Header' ||
+    block.category === 'Menu' ||
+    block.variant === 'cta-banner' ||
+    block.variant === 'feat-split' ||
+    buttons.length > 0;
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onUpdateData(block.id, (prev) => ({ ...prev, logoUrl: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddButton = () => {
+    const nextBtn = createButton('New Button', '#contact', 'primary', 'md');
+    onUpdateData(block.id, (prev) => ({
+      ...prev,
+      buttons: [...(Array.isArray(prev.buttons) ? prev.buttons : []), nextBtn],
+    }));
+  };
+
+  const handleUpdateButton = (btnId: string, patch: Partial<BlockButton>) => {
+    onUpdateData(block.id, (prev) => ({
+      ...prev,
+      buttons: (prev.buttons || []).map((b: BlockButton) =>
+        b.id === btnId ? { ...b, ...patch } : b
+      ),
+    }));
+  };
+
+  const handleRemoveButton = (btnId: string) => {
+    onUpdateData(block.id, (prev) => ({
+      ...prev,
+      buttons: (prev.buttons || []).filter((b: BlockButton) => b.id !== btnId),
+    }));
+  };
+
+  return (
+    <aside className="w-[340px] xl:w-[380px] max-w-full shrink-0 bg-light-surface-container-lowest border-l border-light-outline-variant flex flex-col z-20 overflow-hidden">
+      {/* Header */}
+      <div className="px-gutter-lg py-gutter-md border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-sm">
+        <div className="min-w-0">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-light-primary block">
+            Block Inspector
+          </span>
+          <h2 className="font-headline text-title-md text-light-on-surface truncate">
+            {block.label}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close inspector"
+          className="inline-flex items-center justify-center w-7 h-7 rounded text-light-on-surface-variant hover:bg-light-surface-container"
+        >
+          <span className="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      {/* Scrollable Controls */}
+      <div className="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-xl pb-20">
+        {/* 1. Logo Section (for Menu & Footer blocks) */}
+        {isMenuOrFooter && (
+          <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+              Brand &amp; Logo
+            </span>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Brand Name</span>
+              <input
+                type="text"
+                value={d.brand || ''}
+                onChange={(e) => onUpdateData(block.id, (prev) => ({ ...prev, brand: e.target.value }))}
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary"
+              />
+            </label>
+
+            <div className="flex items-center gap-gutter-sm pt-gutter-xs">
+              <button
+                type="button"
+                onClick={() => logoInputRef.current?.click()}
+                className="flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-body text-label-md hover:bg-light-primary-container"
+              >
+                <span className="material-symbols-outlined text-[16px]">upload</span>
+                {d.logoUrl ? 'Replace Logo' : 'Upload Logo'}
+              </button>
+              {d.logoUrl && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateData(block.id, (prev) => ({ ...prev, logoUrl: '' }))}
+                  className="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant text-light-error font-body text-label-sm hover:bg-light-error-container"
+                >
+                  Remove
+                </button>
+              )}
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleLogoUpload}
+              />
+            </div>
+
+            {d.logoUrl && (
+              <div className="flex flex-col gap-gutter-xs pt-gutter-xs">
+                <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>Logo Height</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface">{style.logoHeight ?? 28}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={18}
+                  max={64}
+                  value={style.logoHeight ?? 28}
+                  onChange={(e) => onUpdateStyle(block.id, { logoHeight: Number(e.target.value) })}
+                  className="w-full accent-[#006575]"
+                />
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 1b. Contact Form Email & WhatsApp Delivery (for Form blocks) */}
+        {block.category === 'Form' && (
+          <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+              Contact Form Delivery
+            </span>
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                Receive Submissions at Email
+              </span>
+              <input
+                type="email"
+                value={d.recipientEmail || d.email || ''}
+                onChange={(e) =>
+                  onUpdateData(block.id, (prev) => ({
+                    ...prev,
+                    recipientEmail: e.target.value,
+                    email: e.target.value,
+                  }))
+                }
+                placeholder="you@yourdomain.com"
+                className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+              />
+              <span className="font-body text-[11px] text-light-on-surface-variant">
+                Exported HTML routes form submissions directly to this email via FormSubmit.
+              </span>
+            </label>
+
+            <label className="inline-flex items-center gap-gutter-sm pt-1 cursor-pointer font-body text-body-sm text-light-on-surface">
+              <input
+                type="checkbox"
+                checked={d.showWhatsApp !== false}
+                onChange={(e) =>
+                  onUpdateData(block.id, (prev) => ({ ...prev, showWhatsApp: e.target.checked }))
+                }
+                className="rounded border-light-outline-variant text-light-primary"
+              />
+              <span>Show WhatsApp button next to Send Inquiry</span>
+            </label>
+
+            {d.showWhatsApp !== false && (
+              <label className="flex flex-col gap-gutter-xs">
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  WhatsApp Number
+                </span>
+                <input
+                  type="text"
+                  value={d.whatsappPhone || '+15035550194'}
+                  onChange={(e) =>
+                    onUpdateData(block.id, (prev) => ({ ...prev, whatsappPhone: e.target.value }))
+                  }
+                  placeholder="+15035550194"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-xs font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+                />
+              </label>
+            )}
+          </section>
+        )}
+
+        {/* 2. Colors Section */}
+        <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+          <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+            Colors &amp; Surface
+          </span>
+          <div className="grid grid-cols-4 gap-gutter-xs">
+            {COLOR_PRESETS.map((preset) => (
+              <button
+                key={preset.name}
+                type="button"
+                title={preset.name}
+                onClick={() =>
+                  onUpdateStyle(block.id, {
+                    bgColor: preset.bg,
+                    textColor: preset.text,
+                    accentColor: preset.accent,
+                  })
+                }
+                className="h-8 rounded border border-light-outline-variant flex items-center justify-center text-[11px] font-mono hover:border-light-primary transition-colors"
+                style={{ backgroundColor: preset.bg, color: preset.text }}
+              >
+                Aa
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-3 gap-gutter-sm pt-gutter-xs">
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Background</span>
+              <div className="flex items-center gap-1.5 rounded border border-light-outline-variant p-1 bg-light-surface-container-low">
+                <input
+                  type="color"
+                  value={style.bgColor || '#FFFFFF'}
+                  onChange={(e) => onUpdateStyle(block.id, { bgColor: e.target.value })}
+                  className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                />
+                <span className="font-mono text-[10px] text-light-on-surface truncate">
+                  {(style.bgColor || '#FFFFFF').toUpperCase()}
+                </span>
+              </div>
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Text</span>
+              <div className="flex items-center gap-1.5 rounded border border-light-outline-variant p-1 bg-light-surface-container-low">
+                <input
+                  type="color"
+                  value={style.textColor || '#181C1E'}
+                  onChange={(e) => onUpdateStyle(block.id, { textColor: e.target.value })}
+                  className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                />
+                <span className="font-mono text-[10px] text-light-on-surface truncate">
+                  {(style.textColor || '#181C1E').toUpperCase()}
+                </span>
+              </div>
+            </label>
+
+            <label className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Accent</span>
+              <div className="flex items-center gap-1.5 rounded border border-light-outline-variant p-1 bg-light-surface-container-low">
+                <input
+                  type="color"
+                  value={style.accentColor || '#006575'}
+                  onChange={(e) => onUpdateStyle(block.id, { accentColor: e.target.value })}
+                  className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                />
+                <span className="font-mono text-[10px] text-light-on-surface truncate">
+                  {(style.accentColor || '#006575').toUpperCase()}
+                </span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        {/* 3. Resizing & Spacing Section */}
+        <section className="flex flex-col gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+          <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+            Resize &amp; Spacing
+          </span>
+
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant">
+              <span>Vertical Padding</span>
+              <span className="font-mono text-mono-sm text-light-on-surface">{style.paddingY ?? 32}px</span>
+            </div>
+            <input
+              type="range"
+              min={8}
+              max={96}
+              step={4}
+              value={style.paddingY ?? 32}
+              onChange={(e) => onUpdateStyle(block.id, { paddingY: Number(e.target.value) })}
+              className="w-full accent-[#006575]"
+            />
+          </div>
+
+          <div className="flex flex-col gap-gutter-xs">
+            <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant">
+              <span>Text Size Scale</span>
+              <span className="font-mono text-mono-sm text-light-on-surface">
+                {Math.round((style.fontScale ?? 1) * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.85}
+              max={1.35}
+              step={0.05}
+              value={style.fontScale ?? 1}
+              onChange={(e) => onUpdateStyle(block.id, { fontScale: Number(e.target.value) })}
+              className="w-full accent-[#006575]"
+            />
+          </div>
+
+          {hasImage && (
+            <>
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>Image Height</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface">
+                    {style.imageHeight ?? 280}px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={160}
+                  max={520}
+                  step={10}
+                  value={style.imageHeight ?? 280}
+                  onChange={(e) => onUpdateStyle(block.id, { imageHeight: Number(e.target.value) })}
+                  className="w-full accent-[#006575]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <div className="flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>Image Corner Radius</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface">
+                    {style.borderRadius ?? 4}px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={24}
+                  step={2}
+                  value={style.borderRadius ?? 4}
+                  onChange={(e) => onUpdateStyle(block.id, { borderRadius: Number(e.target.value) })}
+                  className="w-full accent-[#006575]"
+                />
+              </div>
+            </>
+          )}
+
+          {/* Alignment & Width */}
+          <div className="grid grid-cols-2 gap-gutter-sm">
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Alignment</span>
+              <div className="grid grid-cols-3 gap-1 bg-light-surface-container-low p-1 rounded border border-light-outline-variant">
+                {(['left', 'center', 'right'] as const).map((align) => (
+                  <button
+                    key={align}
+                    type="button"
+                    onClick={() => onUpdateStyle(block.id, { textAlign: align })}
+                    className={`py-1 rounded text-center ${
+                      (style.textAlign || 'left') === align
+                        ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant'
+                        : 'text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px]">
+                      format_align_{align}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-gutter-xs">
+              <span className="font-body text-body-sm text-light-on-surface-variant">Content Width</span>
+              <div className="grid grid-cols-3 gap-1 bg-light-surface-container-low p-1 rounded border border-light-outline-variant font-body text-label-sm">
+                {(
+                  [
+                    { id: 'narrow', label: 'S' },
+                    { id: 'standard', label: 'M' },
+                    { id: 'full', label: 'L' },
+                  ] as const
+                ).map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => onUpdateStyle(block.id, { maxWidth: w.id })}
+                    className={`py-1 rounded ${
+                      (style.maxWidth || 'full') === w.id
+                        ? 'bg-light-surface-container-lowest text-light-primary border border-light-outline-variant'
+                        : 'text-light-on-surface-variant hover:text-light-on-surface'
+                    }`}
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Buttons Builder Section */}
+        <section className="flex flex-col gap-gutter-sm">
+          <div className="flex items-center justify-between">
+            <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+              Buttons ({buttons.length})
+            </span>
+            <button
+              type="button"
+              onClick={handleAddButton}
+              className="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-body text-label-sm hover:bg-light-primary-container"
+            >
+              <span className="material-symbols-outlined text-[14px]">add</span>
+              Add Button
+            </button>
+          </div>
+
+          {buttons.length === 0 ? (
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              {supportsButtons
+                ? 'Click "Add Button" to insert a customizable action button into this block.'
+                : 'You can add custom CTA buttons to this block at any time.'}
+            </p>
+          ) : (
+            <div className="flex flex-col gap-gutter-sm">
+              {buttons.map((btn, i) => (
+                <div
+                  key={btn.id}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-gutter-xs"
+                >
+                  <div className="flex items-center justify-between gap-gutter-xs">
+                    <span className="font-mono text-[11px] text-light-on-surface-variant">
+                      Button {i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveButton(btn.id)}
+                      aria-label="Remove button"
+                      className="text-light-on-surface-variant hover:text-light-error"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-gutter-xs">
+                    <input
+                      type="text"
+                      value={btn.label}
+                      onChange={(e) => handleUpdateButton(btn.id, { label: e.target.value })}
+                      placeholder="Label"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm text-light-on-surface"
+                    />
+                    <input
+                      type="text"
+                      value={btn.href}
+                      onChange={(e) => handleUpdateButton(btn.id, { href: e.target.value })}
+                      placeholder="#contact or URL"
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-[11px] text-light-on-surface"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-gutter-xs items-center">
+                    <select
+                      value={btn.style}
+                      onChange={(e) =>
+                        handleUpdateButton(btn.id, { style: e.target.value as BlockButton['style'] })
+                      }
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-1.5 py-1 font-body text-body-sm text-light-on-surface"
+                    >
+                      <option value="primary">Primary</option>
+                      <option value="secondary">Outline</option>
+                      <option value="amber">Amber</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="ghost">Ghost</option>
+                    </select>
+
+                    <select
+                      value={btn.size}
+                      onChange={(e) =>
+                        handleUpdateButton(btn.id, { size: e.target.value as BlockButton['size'] })
+                      }
+                      className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-1.5 py-1 font-body text-body-sm text-light-on-surface"
+                    >
+                      <option value="sm">Small</option>
+                      <option value="md">Medium</option>
+                      <option value="lg">Large</option>
+                    </select>
+
+                    <label className="flex items-center gap-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-1.5 py-0.5 cursor-pointer">
+                      <input
+                        type="color"
+                        value={btn.bgColor || '#006575'}
+                        onChange={(e) => handleUpdateButton(btn.id, { bgColor: e.target.value })}
+                        className="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"
+                      />
+                      <span className="font-mono text-[10px] text-light-on-surface-variant">Fill</span>
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </aside>
+  );
+};
