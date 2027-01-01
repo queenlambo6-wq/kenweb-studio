@@ -56,12 +56,16 @@ function renderBlockHtml(block: BlockInstance): string {
     case 'menu-clean':
     case 'menu-dark':
     case 'menu-centered':
+    case 'menu-utility-bar':
       return `<header class="kw-section kw-nav"${inline}>
   <div class="kw-container kw-nav-inner">
     ${renderBrandHtml(d, st.logoHeight ?? 28)}
     <nav class="kw-links">
       ${[...(d.links || []), ...(d.leftLinks || []), ...(d.rightLinks || [])]
-        .map((l: string) => `<a href="#${escapeHtml(l.toLowerCase())}">${escapeHtml(l)}</a>`)
+        .map((l: string) => {
+          const href = (d.linkTargets && d.linkTargets[l]) || `#${l.toLowerCase()}`;
+          return `<a href="${escapeHtml(href)}">${escapeHtml(l)}</a>`;
+        })
         .join('')}
       ${renderButtonsHtml(d.buttons, accent)}
     </nav>

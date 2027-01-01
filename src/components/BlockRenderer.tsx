@@ -113,6 +113,23 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
     onUpdateData(block.id, (prev) => ({ ...prev, [key]: val }));
   };
 
+  const flipped = Boolean(st.flipLayout);
+
+  const resolveNavHref = (link: string) =>
+    (d.linkTargets && d.linkTargets[link]) || `#${link.toLowerCase()}`;
+
+  const handleNavClick = (e: React.MouseEvent, link: string) => {
+    const target = resolveNavHref(link);
+    if (!previewMode) {
+      e.preventDefault();
+      return;
+    }
+    if (target.endsWith('.html') && onNavigatePage) {
+      e.preventDefault();
+      onNavigatePage(target);
+    }
+  };
+
   const handleQuickAddButton = () => {
     const nextBtn = createButton('New Button', '#contact', 'primary', 'md');
     onUpdateData(block.id, (prev) => ({
@@ -276,6 +293,14 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       >
         <span className="material-symbols-outlined text-[14px]">tune</span> Style
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          onUpdateData(block.id, (prev) => ({ ...prev }));
+          onSelect(block.id);
+        }}
+        hidden
+      />
       {mediaShortcut && (
         <button
           type="button"
@@ -359,8 +384,22 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
               {renderBrandLogo(false)}
               <div className="flex flex-wrap items-center gap-gutter-lg font-body text-label-md">
                 {(d.links || []).map((link: string, idx: number) => (
-                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
-                    {link}
+                  <a
+                    key={idx}
+                    href={resolveNavHref(link)}
+                    onClick={(e) => handleNavClick(e, link)}
+                    className="opacity-85 hover:opacity-100"
+                  >
+                    <EditableText
+                      as="span"
+                      value={link}
+                      onChange={(v) => {
+                        const next = [...d.links];
+                        next[idx] = v;
+                        setField('links', next);
+                      }}
+                      previewMode={previewMode}
+                    />
                   </a>
                 ))}
                 {renderButtonsRow(d.buttons, 'justify-end', true)}
@@ -416,9 +455,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                     {allLinks.map((link, idx) => (
                       <a
                         key={idx}
-                        href={`#${link.toLowerCase()}`}
+                        href={resolveNavHref(link)}
                         onClick={(e) => {
-                          if (!previewMode) e.preventDefault();
+                          handleNavClick(e, link);
                           setMobileNavOpen(false);
                         }}
                         className={
@@ -478,8 +517,8 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
               {(d.links || []).map((link: string, idx: number) => (
                 <a
                   key={idx}
-                  href={`#${link.toLowerCase()}`}
-                  onClick={(e) => !previewMode && e.preventDefault()}
+                  href={resolveNavHref(link)}
+                  onClick={(e) => handleNavClick(e, link)}
                   className="opacity-85 hover:opacity-100"
                 >
                   <EditableText
@@ -503,7 +542,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       case 'hdr-split':
         return (
           <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} items-center gap-gutter-xl ${maxWidthClass}`}>
-            <div className={`${isCompact ? '' : 'lg:col-span-6'} flex flex-col gap-gutter-md min-w-0`}>
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} ${flipped ? 'lg:order-2' : ''} flex flex-col gap-gutter-md min-w-0`}>
               <EditableText
                 as="span"
                 value={d.eyebrow}
@@ -727,9 +766,29 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                         </button>
                       )
                     )}
-                    <div className="min-w-0">
-                      <div className="font-headline text-title-md font-bold text-white">{h.title}</div>
-                      <div className="font-body text-body-sm text-white/85">{h.desc}</div>
+                    <div className="min-w-0 flex-1">
+                      <EditableText
+                        as="div"
+                        value={h.title}
+                        onChange={(v) => {
+                          const next = [...d.highlights];
+                          next[idx] = { ...next[idx], title: v };
+                          setField('highlights', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-headline text-title-md font-bold text-white break-words"
+                      />
+                      <EditableText
+                        as="div"
+                        value={h.desc}
+                        onChange={(v) => {
+                          const next = [...d.highlights];
+                          next[idx] = { ...next[idx], desc: v };
+                          setField('highlights', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-body text-body-sm text-white/85 break-words"
+                      />
                     </div>
                   </div>
                 ))}
@@ -807,8 +866,30 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                         </button>
                       )
                     )}
-                    <h3 className="font-headline text-title-md font-bold">{c.title}</h3>
-                    {c.desc && <p className={`font-body text-body-sm ${d.darkCards ? 'text-white/75' : 'text-[#52525B]'}`}>{c.desc}</p>}
+                    <EditableText
+                      as="h3"
+                      value={c.title}
+                      onChange={(v) => {
+                        const next = [...cards];
+                        next[idx] = { ...next[idx], title: v };
+                        setField('cards', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-title-md font-bold"
+                    />
+                    {c.desc && (
+                      <EditableText
+                        as="p"
+                        value={c.desc}
+                        onChange={(v) => {
+                          const next = [...cards];
+                          next[idx] = { ...next[idx], desc: v };
+                          setField('cards', next);
+                        }}
+                        previewMode={previewMode}
+                        className={`font-body text-body-sm ${d.darkCards ? 'text-white/75' : 'text-[#52525B]'}`}
+                      />
+                    )}
                   </article>
                 ))}
               </div>
@@ -846,10 +927,28 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                   >
                     <img src={item.image.src} alt={item.image.alt} className="w-full h-40 object-cover" />
                   </button>
-                  <h3 className="font-headline text-headline-md font-bold">{item.title}</h3>
-                  <p className={`font-body text-body-md ${item.highlighted ? 'text-white/90' : 'text-[#52525B]'}`}>
-                    {item.desc}
-                  </p>
+                  <EditableText
+                    as="h3"
+                    value={item.title}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], title: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-headline-md font-bold"
+                  />
+                  <EditableText
+                    as="p"
+                    value={item.desc}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], desc: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className={`font-body text-body-md ${item.highlighted ? 'text-white/90' : 'text-[#52525B]'}`}
+                  />
                 </article>
               ))}
             </div>
@@ -860,17 +959,32 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return (
           <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
             <div className="text-center flex flex-col items-center gap-2">
-              <span className="font-mono text-mono-sm uppercase tracking-wider" style={{ color: accentColor }}>
-                {d.eyebrow}
-              </span>
+              <EditableText
+                as="span"
+                value={d.eyebrow || 'OUR SERVICES'}
+                onChange={(v) => setField('eyebrow', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm uppercase tracking-wider"
+                style={{ color: accentColor }}
+              />
               <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-[30px] font-bold" />
               <span className="w-14 h-1 rounded-full" style={{ backgroundColor: accentColor }} />
-              {d.subheading && <p className="font-body text-body-md opacity-70 max-w-xl">{d.subheading}</p>}
+              {d.subheading && (
+                <EditableText
+                  as="p"
+                  value={d.subheading}
+                  onChange={(v) => setField('subheading', v)}
+                  previewMode={previewMode}
+                  className="font-body text-body-md opacity-70 max-w-xl"
+                />
+              )}
             </div>
             <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
-              {(d.items || []).map((item: any, idx: number) => (
+              {(flipped ? [...(d.items || [])].reverse() : d.items || []).map((item: any, idx: number) => {
+                const realIdx = flipped ? (d.items || []).length - 1 - idx : idx;
+                return (
                 <article
-                  key={idx}
+                  key={realIdx}
                   className="rounded-lg border border-white/10 bg-white/[0.03] p-6 flex flex-col items-center text-center gap-4 hover:border-white/25 transition-colors"
                 >
                   {item.icon ? (
@@ -881,7 +995,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       onClick={() =>
                         openIconEditor(item.icon, (nextIcon) => {
                           const next = [...d.items];
-                          next[idx] = { ...next[idx], icon: nextIcon };
+                          next[realIdx] = { ...next[realIdx], icon: nextIcon };
                           setField('items', next);
                         })
                       }
@@ -901,7 +1015,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                         onClick={() =>
                           openIconEditor('', (nextIcon) => {
                             const next = [...d.items];
-                            next[idx] = { ...next[idx], icon: nextIcon };
+                            next[realIdx] = { ...next[realIdx], icon: nextIcon };
                             setField('items', next);
                           })
                         }
@@ -911,10 +1025,31 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       </button>
                     )
                   )}
-                  <h3 className="font-headline text-title-md font-bold text-white">{item.title}</h3>
-                  <p className="font-body text-body-sm text-white/70">{item.desc}</p>
+                  <EditableText
+                    as="h3"
+                    value={item.title}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[realIdx] = { ...next[realIdx], title: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-title-md font-bold text-white"
+                  />
+                  <EditableText
+                    as="p"
+                    value={item.desc}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[realIdx] = { ...next[realIdx], desc: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-sm text-white/70"
+                  />
                 </article>
-              ))}
+                );
+              })}
             </div>
           </div>
         );
@@ -1248,7 +1383,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       case 'feat-split':
         return (
           <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-center ${maxWidthClass}`}>
-            <div className={isCompact ? '' : 'md:col-span-6'}>
+            <div className={`${isCompact ? '' : 'md:col-span-6'} ${flipped ? 'md:order-2' : ''}`}>
               <button
                 type="button"
                 disabled={previewMode}
@@ -1588,7 +1723,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return (
           <div className={`px-gutter-xl ${maxWidthClass}`}>
             <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-12'} gap-gutter-xl items-start`}>
-              <div className={`${isCompact ? '' : 'md:col-span-5'} flex flex-col gap-gutter-sm`}>
+              <div className={`${isCompact ? '' : 'md:col-span-5'} ${flipped ? 'md:order-2' : ''} flex flex-col gap-gutter-sm`}>
                 <EditableText
                   as="h2"
                   value={d.heading}

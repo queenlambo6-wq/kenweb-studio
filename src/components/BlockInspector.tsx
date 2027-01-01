@@ -173,8 +173,144 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               </div>
             )}
             {block.category === 'Menu' && (
-              <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
-                <span className="font-body text-body-sm text-light-on-surface-variant">
+              <div className="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div className="flex items-center justify-between">
+                  <span className="font-body text-label-md text-light-on-surface">
+                    Menu Links → Pages
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list =
+                        block.variant === 'menu-centered'
+                          ? [...(d.leftLinks || []), ...(d.rightLinks || [])]
+                          : [...(d.links || [])];
+                      const nextLinks = [...list, 'New Page'];
+                      const nextTargets = { ...(d.linkTargets || {}), ['New Page']: pages[0]?.id || 'index.html' };
+                      if (block.variant === 'menu-centered') {
+                        const mid = Math.ceil(nextLinks.length / 2);
+                        onUpdateData(block.id, (prev) => ({
+                          ...prev,
+                          leftLinks: nextLinks.slice(0, mid),
+                          rightLinks: nextLinks.slice(mid),
+                          linkTargets: nextTargets,
+                        }));
+                      } else {
+                        onUpdateData(block.id, (prev) => ({
+                          ...prev,
+                          links: nextLinks,
+                          linkTargets: nextTargets,
+                        }));
+                      }
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-light-primary text-white font-body text-[11px] hover:bg-light-primary-container"
+                  >
+                    + Add Link
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  {(block.variant === 'menu-centered'
+                    ? [...(d.leftLinks || []), ...(d.rightLinks || [])]
+                    : d.links || []
+                  ).map((lnk: string, lidx: number) => {
+                    const currentTarget = (d.linkTargets && d.linkTargets[lnk]) || `#${lnk.toLowerCase()}`;
+                    return (
+                      <div
+                        key={lidx}
+                        className="rounded border border-light-outline-variant bg-light-surface-container-low p-1.5 flex flex-col gap-1"
+                      >
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            value={lnk}
+                            onChange={(e) => {
+                              const newLabel = e.target.value;
+                              const all =
+                                block.variant === 'menu-centered'
+                                  ? [...(d.leftLinks || []), ...(d.rightLinks || [])]
+                                  : [...(d.links || [])];
+                              const oldLabel = all[lidx];
+                              all[lidx] = newLabel;
+                              const nextTargets = { ...(d.linkTargets || {}) };
+                              if (nextTargets[oldLabel]) {
+                                nextTargets[newLabel] = nextTargets[oldLabel];
+                                delete nextTargets[oldLabel];
+                              }
+                              if (block.variant === 'menu-centered') {
+                                const mid = Math.ceil(all.length / 2);
+                                onUpdateData(block.id, (prev) => ({
+                                  ...prev,
+                                  leftLinks: all.slice(0, mid),
+                                  rightLinks: all.slice(mid),
+                                  linkTargets: nextTargets,
+                                }));
+                              } else {
+                                onUpdateData(block.id, (prev) => ({
+                                  ...prev,
+                                  links: all,
+                                  linkTargets: nextTargets,
+                                }));
+                              }
+                            }}
+                            className="flex-1 rounded border border-light-outline-variant bg-white px-2 py-1 font-body text-[12px]"
+                          />
+                          <button
+                            type="button"
+                            aria-label="Remove menu link"
+                            onClick={() => {
+                              const all =
+                                block.variant === 'menu-centered'
+                                  ? [...(d.leftLinks || []), ...(d.rightLinks || [])]
+                                  : [...(d.links || [])];
+                              all.splice(lidx, 1);
+                              if (block.variant === 'menu-centered') {
+                                const mid = Math.ceil(all.length / 2);
+                                onUpdateData(block.id, (prev) => ({
+                                  ...prev,
+                                  leftLinks: all.slice(0, mid),
+                                  rightLinks: all.slice(mid),
+                                }));
+                              } else {
+                                onUpdateData(block.id, (prev) => ({ ...prev, links: all }));
+                              }
+                            }}
+                            className="p-1 text-light-on-surface-variant hover:text-light-error"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                          </button>
+                        </div>
+                        <select
+                          value={currentTarget}
+                          onChange={(e) =>
+                            onUpdateData(block.id, (prev) => ({
+                              ...prev,
+                              linkTargets: { ...(prev.linkTargets || {}), [lnk]: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded border border-light-outline-variant bg-white px-2 py-1 font-mono text-[11px] text-light-on-surface"
+                        >
+                          <optgroup label="Connect to Site Page">
+                            {pages.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                Page: {p.name} ({p.id})
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Page Sections">
+                            <option value="#services">Section: #services</option>
+                            <option value="#gallery">Section: #gallery</option>
+                            <option value="#pricing">Section: #pricing</option>
+                            <option value="#contact">Section: #contact</option>
+                            <option value="#booking">Section: #booking</option>
+                          </optgroup>
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <span className="font-body text-body-sm text-light-on-surface-variant pt-1">
                   Mobile 3-Line Menu Style
                 </span>
                 <div className="grid grid-cols-3 gap-1">
@@ -564,6 +700,20 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Swap Left <-> Right Layout Flip */}
+          <button
+            type="button"
+            onClick={() => onUpdateStyle(block.id, { flipLayout: !style.flipLayout })}
+            className={`w-full inline-flex items-center justify-center gap-2 py-2 rounded border font-body text-label-md transition-colors ${
+              style.flipLayout
+                ? 'bg-light-primary text-white border-light-primary'
+                : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:border-light-primary'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
+            {style.flipLayout ? 'Layout Swapped (Right ↔ Left)' : 'Swap Left ↔ Right Layout'}
+          </button>
         </section>
 
         {/* 4. Buttons Builder Section */}

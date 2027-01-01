@@ -135,6 +135,7 @@ export interface BlockStyle {
   imageHeight?: number;
   borderRadius?: number;
   logoHeight?: number;
+  flipLayout?: boolean;
 }
 
 export interface BlockInstance {
