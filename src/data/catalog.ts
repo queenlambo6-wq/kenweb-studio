@@ -152,6 +152,30 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     badge: 'Pro',
     wireframe: 'cols3',
   },
+  {
+    id: 'hdr-diamond-collage',
+    category: 'Header',
+    title: 'Editorial Hero + Diamond Photo Collage',
+    desc: 'Luxury interior hero with rotated diamond photo mosaic and floating 4-stat bar.',
+    badge: 'Inside',
+    wireframe: 'split',
+  },
+  {
+    id: 'hdr-gaming-neon',
+    category: 'Header',
+    title: 'Neon Cyberpunk Gaming Hero',
+    desc: 'Deep electric-blue gaming hero with neon magenta display type, dot grid & portrait.',
+    badge: 'Gaming',
+    wireframe: 'split',
+  },
+  {
+    id: 'hdr-gaming-orbit',
+    category: 'Header',
+    title: 'Dark Streamer Hero + Neon Orbit Ring',
+    desc: 'Matte-black creator hero with gradient CTA and dual photos inside a glowing orbit ring.',
+    badge: 'Streamer',
+    wireframe: 'split',
+  },
 
   // FEATURES & CTA
   {
@@ -672,6 +696,77 @@ export function createBlockFromVariant(variant: BlockVariant): BlockInstance {
           ],
         },
       };
+    case 'hdr-diamond-collage':
+      return {
+        id,
+        variant,
+        category: 'Header',
+        label: 'Header · Diamond Collage',
+        style: { bgColor: '#FFFFFF', textColor: '#18181B', accentColor: '#4F46E5', paddingY: 36 },
+        data: {
+          headline: 'Interior Design Studio',
+          subheadline:
+            'We craft timeless residential and hospitality interiors shaped by natural oak, honest stone, and warm architectural daylight.',
+          buttons: [createButton('Projects →', '#gallery', 'primary', 'md')],
+          images: [
+            { id: `${id}-d1`, src: WORKSPACE_IMAGES[2].src, alt: 'Dining interior', title: 'Dining Room' },
+            { id: `${id}-d2`, src: WORKSPACE_IMAGES[1].src, alt: 'Courtyard interior', title: 'Living Space' },
+            { id: `${id}-d3`, src: WORKSPACE_IMAGES[0].src, alt: 'Architectural pavilion', title: 'Staircase Hall' },
+          ],
+          stats: [
+            { value: '125+', label: 'Projects' },
+            { value: '90+', label: 'Customers' },
+            { value: '32+', label: 'Partners' },
+            { value: '10+', label: 'Years' },
+          ],
+        },
+      };
+    case 'hdr-gaming-neon':
+      return {
+        id,
+        variant,
+        category: 'Header',
+        label: 'Header · Gaming Neon',
+        style: { bgColor: '#07066B', textColor: '#FFFFFF', accentColor: '#E11DFF', paddingY: 48 },
+        data: {
+          headline: 'GAMING MODE',
+          subheadline: 'PLAY WITH YOUR FRIENDS',
+          body: 'Join competitive tournaments, squad up with pro players worldwide, and unlock custom gear drops every weekend.',
+          buttons: [
+            createButton('START NOW', '#contact', 'primary', 'md'),
+            createButton('LOG IN', '#pricing', 'secondary', 'md'),
+          ],
+          socials: ['@GAMING2027', '@PLAYARENA'],
+          image: {
+            id: `${id}-g1`,
+            src: WORKSPACE_IMAGES[5].src,
+            alt: 'Pro gamer portrait',
+            title: 'Gaming Mode',
+          },
+        },
+      };
+    case 'hdr-gaming-orbit':
+      return {
+        id,
+        variant,
+        category: 'Header',
+        label: 'Header · Gaming Orbit',
+        style: { bgColor: '#111114', textColor: '#FFFFFF', accentColor: '#EC4899', paddingY: 56 },
+        data: {
+          headline: 'Welcome to the world of gaming',
+          subheadline:
+            'Daily livestreams, next-gen hardware reviews, esports highlights, and an always-on community of creators and players.',
+          buttons: [
+            createButton('YOUTUBE', '#gallery', 'primary', 'md'),
+            createButton('UPCOMING STREAMS', '#contact', 'secondary', 'md'),
+          ],
+          images: [
+            { id: `${id}-o1`, src: WORKSPACE_IMAGES[5].src, alt: 'Gaming controller setup', title: 'Controller' },
+            { id: `${id}-o2`, src: WORKSPACE_IMAGES[6].src, alt: 'Neon gaming headset', title: 'Headset' },
+          ],
+        },
+      };
+
     case 'feat-photo-highlight':
       return {
         id,

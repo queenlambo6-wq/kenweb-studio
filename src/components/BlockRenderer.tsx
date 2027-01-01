@@ -898,6 +898,231 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         );
       }
 
+      case 'hdr-diamond-collage': {
+        const imgs = d.images || [];
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} items-center gap-gutter-xl`}>
+              <div className={`${isCompact ? '' : 'lg:col-span-5'} ${flipped ? 'lg:order-2' : ''} flex flex-col gap-gutter-md`}>
+                <EditableText
+                  as="h1"
+                  value={d.headline}
+                  onChange={(v) => setField('headline', v)}
+                  previewMode={previewMode}
+                  className={`font-headline ${isCompact ? 'text-[30px]' : 'text-[44px]'} leading-[1.1] font-bold`}
+                />
+                <EditableText
+                  as="p"
+                  value={d.subheadline}
+                  onChange={(v) => setField('subheadline', v)}
+                  previewMode={previewMode}
+                  className="font-body text-body-md opacity-75 max-w-md"
+                />
+                <div className="pt-2">{renderButtonsRow(d.buttons, 'justify-start')}</div>
+              </div>
+
+              {/* Rotated Diamond Photo Mosaic */}
+              <div className={`${isCompact ? '' : 'lg:col-span-7'} flex items-center justify-center py-6`}>
+                <div className="relative w-full max-w-[440px] h-[300px] sm:h-[340px]">
+                  {imgs[0] && (
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      onClick={() => onOpenMedia(block.id, 'images.0', imgs[0])}
+                      className="absolute top-2 right-6 w-44 h-44 sm:w-52 sm:h-52 rotate-45 rounded-[28px] overflow-hidden border-4 border-white shadow-xl hover:scale-105 transition-transform"
+                    >
+                      <img src={imgs[0].src} alt={imgs[0].alt} className="w-full h-full object-cover -rotate-45 scale-125" />
+                    </button>
+                  )}
+                  {imgs[1] && (
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      onClick={() => onOpenMedia(block.id, 'images.1', imgs[1])}
+                      className="absolute top-24 left-6 w-32 h-32 sm:w-36 sm:h-36 rotate-45 rounded-[22px] overflow-hidden border-4 border-white shadow-lg hover:scale-105 transition-transform"
+                    >
+                      <img src={imgs[1].src} alt={imgs[1].alt} className="w-full h-full object-cover -rotate-45 scale-125" />
+                    </button>
+                  )}
+                  {imgs[2] && (
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      onClick={() => onOpenMedia(block.id, 'images.2', imgs[2])}
+                      className="absolute bottom-0 right-16 w-40 h-40 sm:w-44 sm:h-44 rotate-45 rounded-[24px] overflow-hidden border-4 border-white shadow-xl hover:scale-105 transition-transform"
+                    >
+                      <img src={imgs[2].src} alt={imgs[2].alt} className="w-full h-full object-cover -rotate-45 scale-125" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Floating Rounded 4-Column Stats Bar */}
+            <div className={`rounded-xl border border-[#E4E4E7] bg-white text-[#0F0F10] shadow-xl p-5 grid grid-cols-2 ${isCompact ? '' : 'md:grid-cols-4'} gap-4`}>
+              {(d.stats || []).map((s: any, idx: number) => (
+                <div key={idx} className="flex flex-col items-center md:items-start px-3">
+                  <EditableText
+                    as="span"
+                    value={s.value}
+                    onChange={(v) => {
+                      const next = [...d.stats];
+                      next[idx] = { ...next[idx], value: v };
+                      setField('stats', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-[30px] font-bold leading-none text-[#EA580C] tabular-nums"
+                  />
+                  <EditableText
+                    as="span"
+                    value={s.label}
+                    onChange={(v) => {
+                      const next = [...d.stats];
+                      next[idx] = { ...next[idx], label: v };
+                      setField('stats', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-sm text-[#71717A] mt-1"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      case 'hdr-gaming-neon':
+        return (
+          <div className={`px-gutter-xl relative ${maxWidthClass}`}>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} items-center gap-gutter-xl`}>
+              <div className={`${isCompact ? '' : 'lg:col-span-7'} ${flipped ? 'lg:order-2' : ''} flex flex-col gap-gutter-md`}>
+                <EditableText
+                  as="h1"
+                  value={d.headline}
+                  onChange={(v) => setField('headline', v)}
+                  previewMode={previewMode}
+                  style={{ color: accentColor }}
+                  className={`font-headline ${isCompact ? 'text-[34px]' : 'text-[52px]'} leading-none font-extrabold tracking-wide uppercase`}
+                />
+                <EditableText
+                  as="h2"
+                  value={d.subheadline}
+                  onChange={(v) => setField('subheadline', v)}
+                  previewMode={previewMode}
+                  className="font-headline text-headline-md tracking-[0.18em] uppercase text-white"
+                />
+                <EditableText
+                  as="p"
+                  value={d.body}
+                  onChange={(v) => setField('body', v)}
+                  previewMode={previewMode}
+                  className="font-body text-body-md text-white/80 max-w-lg"
+                />
+                <div className="pt-2">{renderButtonsRow(d.buttons, 'justify-start')}</div>
+                <div className="flex flex-wrap items-center gap-4 pt-3 font-mono text-[12px] text-white/85">
+                  {(d.socials || []).map((handle: string, idx: number) => (
+                    <span key={idx} className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: accentColor }} />
+                      <EditableText
+                        as="span"
+                        value={handle}
+                        onChange={(v) => {
+                          const next = [...d.socials];
+                          next[idx] = v;
+                          setField('socials', next);
+                        }}
+                        previewMode={previewMode}
+                      />
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className={`${isCompact ? '' : 'lg:col-span-5'} relative`}>
+                <div
+                  className="absolute -inset-2 rounded-xl opacity-45 blur-xl pointer-events-none"
+                  style={{ background: `radial-gradient(circle, ${accentColor}, transparent 70%)` }}
+                />
+                <button
+                  type="button"
+                  disabled={previewMode}
+                  onClick={() => onOpenMedia(block.id, 'image', d.image)}
+                  style={{ borderColor: accentColor }}
+                  className="relative block w-full rounded-xl overflow-hidden border-2 shadow-2xl"
+                >
+                  <img
+                    src={d.image.src}
+                    alt={d.image.alt}
+                    style={{ height: `${imgHeight}px` }}
+                    className="w-full object-cover"
+                  />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 'hdr-gaming-orbit': {
+        const imgs = d.images || [];
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} items-center gap-gutter-xl ${maxWidthClass}`}>
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} ${flipped ? 'lg:order-2' : ''} flex flex-col gap-gutter-md`}>
+              <EditableText
+                as="h1"
+                value={d.headline}
+                onChange={(v) => setField('headline', v)}
+                previewMode={previewMode}
+                className={`font-headline ${isCompact ? 'text-[32px]' : 'text-[48px]'} leading-[1.08] font-bold text-white`}
+              />
+              <EditableText
+                as="p"
+                value={d.subheadline}
+                onChange={(v) => setField('subheadline', v)}
+                previewMode={previewMode}
+                className="font-body text-body-lg text-white/75 max-w-lg"
+              />
+              <div className="pt-2">{renderButtonsRow(d.buttons, 'justify-start')}</div>
+            </div>
+
+            {/* Neon Pink-to-Cyan Orbit Ring Dual-Photo Collage */}
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} flex items-center justify-center py-6`}>
+              <div className="relative w-[300px] h-[300px] sm:w-[340px] sm:h-[340px] flex items-center justify-center">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full p-[3px] opacity-85"
+                  style={{
+                    background: `linear-gradient(135deg, ${accentColor}, #38BDF8)`,
+                    WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                    WebkitMaskComposite: 'xor',
+                    maskComposite: 'exclude',
+                  }}
+                />
+                {imgs[0] && (
+                  <button
+                    type="button"
+                    disabled={previewMode}
+                    onClick={() => onOpenMedia(block.id, 'images.0', imgs[0])}
+                    className="absolute top-6 right-4 w-44 h-44 sm:w-48 sm:h-48 rounded-lg overflow-hidden border border-white/15 shadow-2xl hover:scale-105 transition-transform"
+                  >
+                    <img src={imgs[0].src} alt={imgs[0].alt} className="w-full h-full object-cover" />
+                  </button>
+                )}
+                {imgs[1] && (
+                  <button
+                    type="button"
+                    disabled={previewMode}
+                    onClick={() => onOpenMedia(block.id, 'images.1', imgs[1])}
+                    className="absolute bottom-6 left-4 w-40 h-32 sm:w-44 sm:h-36 rounded-lg overflow-hidden border border-white/20 shadow-2xl hover:scale-105 transition-transform"
+                  >
+                    <img src={imgs[1].src} alt={imgs[1].alt} className="w-full h-full object-cover" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       case 'feat-photo-highlight':
         return (
           <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>

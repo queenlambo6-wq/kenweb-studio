@@ -17,7 +17,7 @@ interface BlueprintConfig {
   accentColor: string;
   darkHero?: boolean;
   menuVariant: 'menu-clean' | 'menu-centered' | 'menu-dark';
-  heroVariant: 'hdr-split' | 'hdr-full' | 'hdr-cover' | 'hdr-saas' | 'hdr-overlap-bar' | 'hdr-overlap-cards';
+  heroVariant: 'hdr-split' | 'hdr-full' | 'hdr-cover' | 'hdr-saas' | 'hdr-overlap-bar' | 'hdr-overlap-cards' | 'hdr-diamond-collage' | 'hdr-gaming-neon' | 'hdr-gaming-orbit';
   eyebrow: string;
   headline: string;
   subheadline: string;
@@ -114,6 +114,91 @@ function buildFromBlueprint(cfg: BlueprintConfig): SiteProject {
 }
 
 const BLUEPRINTS: BlueprintConfig[] = [
+  // === 3 NEW FEATURED THEMES (Interior Diamond, Gaming Mode Neon, World of Gaming) ===
+  {
+    id: 'inside-interior',
+    name: 'Inside Interior Studio',
+    slug: 'inside-interior',
+    brand: 'inside',
+    category: 'Portfolio',
+    badge: 'New · Luxury',
+    featured: true,
+    desc: 'Editorial serif interior design studio with rotated diamond photo collage and floating 4-stat counter bar.',
+    imgIdx: 2,
+    customPreviewImg: '/templates/inside-interior.jpg',
+    headingFont: 'Playfair Display',
+    bodyFont: 'Plus Jakarta Sans',
+    accentColor: '#4F46E5',
+    menuVariant: 'menu-clean',
+    heroVariant: 'hdr-diamond-collage',
+    eyebrow: 'INTERIOR ARCHITECTURE',
+    headline: 'Interior Design Studio',
+    subheadline: 'Bespoke residential and commercial interiors shaped around natural oak, honest stone, and warm architectural daylight.',
+    primaryCta: 'Projects →',
+    secondaryCta: 'Book Studio',
+    navLinks: ['Projects', 'Studio', 'Services', 'Contact'],
+    midBlocks: ['gal-2up', 'feat-photo-highlight', 'tst-cards'],
+    formVariant: 'frm-booking',
+    footerVariant: 'ftr-columns',
+    extraPages: [{ id: 'projects.html', name: 'Projects', blocks: ['gal-2up', 'img-frame'] }],
+  },
+  {
+    id: 'gaming-mode-neon',
+    name: 'GAMING MODE Arena',
+    slug: 'gaming-mode',
+    brand: 'GAMING MODE',
+    category: 'Events',
+    badge: 'New · Neon',
+    featured: true,
+    desc: 'Electric blue & neon magenta esports hub with bold cyberpunk typography, tournament KPIs, and dark grid.',
+    imgIdx: 5,
+    customPreviewImg: '/templates/gaming-mode.jpg',
+    headingFont: 'Oswald',
+    bodyFont: 'Inter',
+    accentColor: '#E11DFF',
+    darkHero: true,
+    menuVariant: 'menu-dark',
+    heroVariant: 'hdr-gaming-neon',
+    eyebrow: 'ESPORTS & ARENA',
+    headline: 'GAMING MODE',
+    subheadline: 'PLAY WITH YOUR FRIENDS',
+    primaryCta: 'START NOW',
+    secondaryCta: 'LOG IN',
+    navLinks: ['Home', 'About Us', 'Market', 'Contact'],
+    midBlocks: ['num-kpi-dark', 'feat-dark-diamonds', 'prc-tiers'],
+    formVariant: 'frm-newsletter',
+    footerVariant: 'ftr-newsletter',
+    extraPages: [{ id: 'market.html', name: 'Market', blocks: ['prc-tiers', 'gal-case-studies'] }],
+  },
+  {
+    id: 'world-of-gaming',
+    name: 'World of Gaming Hub',
+    slug: 'world-gaming',
+    brand: 'Gaming',
+    category: 'Events',
+    badge: 'New · Streamer',
+    featured: true,
+    desc: 'Sleek matte-black streamer & gaming creator portal with glowing pink-to-cyan orbit ring photo collage.',
+    imgIdx: 6,
+    customPreviewImg: '/templates/world-gaming.jpg',
+    headingFont: 'Space Grotesk',
+    bodyFont: 'Inter',
+    accentColor: '#EC4899',
+    darkHero: true,
+    menuVariant: 'menu-dark',
+    heroVariant: 'hdr-gaming-orbit',
+    eyebrow: 'CREATOR HUB',
+    headline: 'Welcome to the world of gaming',
+    subheadline: 'Daily livestreams, next-gen hardware reviews, esports highlights, and an always-on community of players.',
+    primaryCta: 'YOUTUBE',
+    secondaryCta: 'UPCOMING STREAMS',
+    navLinks: ['Upcoming streams', 'Blog', 'Contact'],
+    midBlocks: ['gal-case-studies', 'feat-dark-diamonds', 'num-kpi-dark'],
+    formVariant: 'frm-newsletter',
+    footerVariant: 'ftr-newsletter',
+    extraPages: [{ id: 'streams.html', name: 'Streams', blocks: ['lst-faq', 'gal-case-studies'] }],
+  },
+
   // === 9 UNIQUE SIGNATURE THEMES (Matching User's Reference Designs) ===
   {
     id: 'hartford-business',
