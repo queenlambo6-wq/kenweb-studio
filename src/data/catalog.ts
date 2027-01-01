@@ -94,6 +94,14 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     badge: 'Dark',
     wireframe: 'nav',
   },
+  {
+    id: 'menu-utility-bar',
+    category: 'Menu',
+    title: 'Corporate Contact & Nav Bar',
+    desc: 'Top bar with address, email, phone & socials above a crisp main navigation.',
+    badge: 'Corporate',
+    wireframe: 'nav',
+  },
 
   // HEADERS (4 types)
   {
@@ -194,6 +202,14 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     badge: 'Dark Pro',
     wireframe: 'cols3',
   },
+  {
+    id: 'feat-4col-color',
+    category: 'Features',
+    title: '4-Column Color-Header Cards',
+    desc: 'Vibrant 4-up service cards with bold colored headers, icons, and action buttons.',
+    badge: '4-Col',
+    wireframe: 'cols3',
+  },
 
   // GALLERY, PEOPLE, PRICING
   {
@@ -203,6 +219,14 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     desc: 'Side-by-side captioned portfolio photography with resizable height.',
     badge: '2-Up',
     wireframe: 'cols2',
+  },
+  {
+    id: 'gal-case-studies',
+    category: 'Gallery & Slider',
+    title: 'Dark Case Studies Showcase',
+    desc: 'Atmospheric dark SaaS/engineering case study cards with glowing metrics.',
+    badge: 'ZeBeyond',
+    wireframe: 'cols3',
   },
   {
     id: 'ppl-cards',
@@ -276,6 +300,14 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     title: 'Impact KPI Strip',
     desc: 'Three tabular-nums metrics for studio credibility.',
     badge: 'Stats',
+    wireframe: 'cols3',
+  },
+  {
+    id: 'num-kpi-dark',
+    category: 'Numbers',
+    title: '4-Column Dark KPI Counters',
+    desc: 'Bold 4-card dark indigo/black KPI counter strip with icons and glowing figures.',
+    badge: 'Techies',
     wireframe: 'cols3',
   },
   {
@@ -423,6 +455,73 @@ export function createBlockFromVariant(variant: BlockVariant): BlockInstance {
           buttons: [
             createButton('Sign In', '#contact', 'ghost', 'sm'),
             createButton('Get Started', '#contact', 'primary', 'sm'),
+          ],
+        },
+      };
+    case 'menu-utility-bar':
+      return {
+        id,
+        variant,
+        category: 'Menu',
+        label: 'Menu · Corporate Bar',
+        style: { bgColor: '#FFFFFF', textColor: '#0F0F10', accentColor: '#EA580C', paddingY: 0, logoHeight: 28 },
+        data: {
+          brand: 'CORPORATE',
+          logoUrl: '',
+          location: '123 Creative Lane, New York',
+          email: 'hello@corporate.com',
+          phone: '+1 (503) 555-0194',
+          links: ['Home', 'About', 'Services', 'Portfolio', 'Contact'],
+          buttons: [createButton('Book Meeting', '#contact', 'primary', 'sm')],
+        },
+      };
+    case 'feat-4col-color':
+      return {
+        id,
+        variant,
+        category: 'Features',
+        label: 'Features · 4-Col Color',
+        style: { bgColor: '#F4F4F5', textColor: '#0F0F10', accentColor: '#EA580C', paddingY: 48 },
+        data: {
+          heading: 'Specialized Programs & Services',
+          items: [
+            { icon: 'school', title: 'Business School', desc: 'Hands-on strategy tracks for growing founders.', cta: 'More Details', href: '#contact' },
+            { icon: 'groups', title: 'Executive Seminars', desc: 'Peer leadership cohorts and monthly roundtables.', cta: 'More Details', href: '#contact' },
+            { icon: 'rocket_launch', title: 'Growth Workshops', desc: 'Actionable sprints for marketing and sales teams.', cta: 'More Details', href: '#contact' },
+            { icon: 'workspace_premium', title: 'Certified Tracks', desc: 'Industry-recognized certification for SME teams.', cta: 'More Details', href: '#contact' },
+          ],
+        },
+      };
+    case 'gal-case-studies':
+      return {
+        id,
+        variant,
+        category: 'Gallery & Slider',
+        label: 'Gallery · Case Studies',
+        style: { bgColor: '#0B0F0E', textColor: '#FAFAFA', accentColor: '#10B981', paddingY: 52 },
+        data: {
+          eyebrow: 'CASE STUDIES',
+          heading: 'Proven Engineering & Product Impact',
+          items: [
+            { icon: 'bolt', tag: 'ENERGY', title: 'Grid-Scale Power Simulation', metric: '4.2× Faster', desc: 'Real-time modeling across 120 substations.' },
+            { icon: 'memory', tag: 'AI SYSTEMS', title: 'Autonomous Fleet Telemetry', metric: '99.98% Uptime', desc: 'Edge diagnostics deployed to 14,000 units.' },
+            { icon: 'cloud_done', tag: 'CLOUD', title: 'Zero-Downtime Migration', metric: '-62% Latency', desc: 'Global multi-region failover architecture.' },
+          ],
+        },
+      };
+    case 'num-kpi-dark':
+      return {
+        id,
+        variant,
+        category: 'Numbers',
+        label: 'Numbers · Dark KPIs',
+        style: { bgColor: '#0F172A', textColor: '#FFFFFF', accentColor: '#EA580C', paddingY: 44 },
+        data: {
+          stats: [
+            { icon: 'emoji_events', value: '25+', label: 'Industry Awards' },
+            { icon: 'groups', value: '35+', label: 'Senior Experts' },
+            { icon: 'verified_user', value: '99%', label: 'Client Retention' },
+            { icon: 'rocket_launch', value: '180+', label: 'Launched Sites' },
           ],
         },
       };

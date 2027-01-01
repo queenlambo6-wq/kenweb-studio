@@ -344,6 +344,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
                   onSaveUserBlock={onSaveUserBlock}
                   onUpdateData={onUpdateBlockData}
                   onOpenMedia={onOpenMedia}
+                  onNavigatePage={(pageId) => onSelectPage(pageId)}
                 />
               ))
             )}
@@ -384,6 +385,7 @@ export const BuilderWorkspace: React.FC<BuilderWorkspaceProps> = ({
         <div className="fixed md:static inset-y-12 right-0 z-30 flex shadow-2xl md:shadow-none">
           <BlockInspector
             block={selectedBlock}
+            pages={project.pages}
             onUpdateStyle={onUpdateBlockStyle}
             onUpdateData={onUpdateBlockData}
             onClose={() => onSelectBlock(null)}

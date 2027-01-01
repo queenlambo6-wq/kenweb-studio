@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BlockButton, BlockInstance, MediaItem, ViewportMode } from '../types/studio';
 import { createButton } from '../data/catalog';
+import { IconPickerModal } from './IconPickerModal';
 
 interface EditableTextProps {
   value: string;
@@ -56,6 +57,7 @@ interface BlockRendererProps {
   onSaveUserBlock: (block: BlockInstance) => void;
   onUpdateData: (blockId: string, patch: (prev: Record<string, any>) => Record<string, any>) => void;
   onOpenMedia: (blockId: string, fieldPath: string, media: MediaItem) => void;
+  onNavigatePage?: (pageId: string) => void;
 }
 
 export const BlockRenderer: React.FC<BlockRendererProps> = ({
@@ -71,11 +73,22 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   onSaveUserBlock,
   onUpdateData,
   onOpenMedia,
+  onNavigatePage,
 }) => {
   const d = block.data;
   const st = block.style || {};
   const isCompact = viewport === 'mobile';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [iconPicker, setIconPicker] = useState<{
+    open: boolean;
+    current: string;
+    onApply: (nextIcon: string) => void;
+  }>({ open: false, current: '', onApply: () => {} });
+
+  const openIconEditor = (current: string, onApply: (nextIcon: string) => void) => {
+    if (previewMode) return;
+    setIconPicker({ open: true, current, onApply });
+  };
 
   const bgColor = st.bgColor;
   const textColor = st.textColor;
@@ -194,6 +207,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                 if (!previewMode) {
                   e.preventDefault();
                   onSelect(block.id);
+                } else if (btn.href && btn.href.endsWith('.html') && onNavigatePage) {
+                  e.preventDefault();
+                  onNavigatePage(btn.href);
                 }
               }}
               style={btnStyle}
@@ -309,6 +325,41 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
 
   const renderContent = () => {
     switch (block.variant) {
+      case 'menu-utility-bar':
+        return (
+          <div className="w-full">
+            {!isCompact && (
+              <div className="px-gutter-xl py-2 bg-[#0F0F10] text-white/85 flex flex-wrap items-center justify-between gap-2 text-[12px] font-body">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]" style={{ color: accentColor }}>location_on</span>
+                    <EditableText as="span" value={d.location || '123 Creative Lane, NY'} onChange={(v) => setField('location', v)} previewMode={previewMode} />
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[14px]" style={{ color: accentColor }}>mail</span>
+                    <EditableText as="span" value={d.email || 'hello@studio.com'} onChange={(v) => setField('email', v)} previewMode={previewMode} />
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                  <span className="material-symbols-outlined text-[14px]" style={{ color: accentColor }}>call</span>
+                  <EditableText as="span" value={d.phone || '+1 (503) 555-0194'} onChange={(v) => setField('phone', v)} previewMode={previewMode} />
+                </span>
+              </div>
+            )}
+            <nav className={`px-gutter-xl py-3.5 flex flex-wrap items-center justify-between gap-gutter-md ${maxWidthClass}`}>
+              {renderBrandLogo(false)}
+              <div className="flex flex-wrap items-center gap-gutter-lg font-body text-label-md">
+                {(d.links || []).map((link: string, idx: number) => (
+                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
+                    {link}
+                  </a>
+                ))}
+                {renderButtonsRow(d.buttons, 'justify-end', true)}
+              </div>
+            </nav>
+          </div>
+        );
+
       case 'menu-clean':
       case 'menu-dark':
       case 'menu-centered': {
@@ -634,9 +685,39 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
               >
                 {(d.highlights || []).map((h: any, idx: number) => (
                   <div key={idx} className="p-5 flex items-center gap-3.5">
-                    <span className="w-11 h-11 rounded-full bg-white text-[#0F0F10] inline-flex items-center justify-center shrink-0 shadow">
-                      <span className="material-symbols-outlined text-[22px]">{h.icon}</span>
-                    </span>
+                    {h.icon ? (
+                      <button
+                        type="button"
+                        disabled={previewMode}
+                        title={previewMode ? undefined : 'Click to replace or delete icon'}
+                        onClick={() =>
+                          openIconEditor(h.icon, (nextIcon) => {
+                            const next = [...d.highlights];
+                            next[idx] = { ...next[idx], icon: nextIcon };
+                            setField('highlights', next);
+                          })
+                        }
+                        className="w-11 h-11 rounded-full bg-white text-[#0F0F10] inline-flex items-center justify-center shrink-0 shadow hover:scale-105 transition-transform disabled:cursor-default"
+                      >
+                        <span className="material-symbols-outlined text-[22px]">{h.icon}</span>
+                      </button>
+                    ) : (
+                      !previewMode && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openIconEditor('', (nextIcon) => {
+                              const next = [...d.highlights];
+                              next[idx] = { ...next[idx], icon: nextIcon };
+                              setField('highlights', next);
+                            })
+                          }
+                          className="px-2 py-1 rounded border border-dashed border-white/50 text-[10px] font-mono text-white/80 hover:text-white"
+                        >
+                          + Icon
+                        </button>
+                      )
+                    )}
                     <div className="min-w-0">
                       <div className="font-headline text-title-md font-bold text-white">{h.title}</div>
                       <div className="font-body text-body-sm text-white/85">{h.desc}</div>
@@ -683,13 +764,39 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       <span className="font-headline text-[32px] font-bold leading-none tabular-nums" style={{ color: accentColor }}>
                         {c.value}
                       </span>
-                    ) : (
-                      <span
-                        className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0"
+                    ) : c.icon ? (
+                      <button
+                        type="button"
+                        disabled={previewMode}
+                        title={previewMode ? undefined : 'Click to replace or delete icon'}
+                        onClick={() =>
+                          openIconEditor(c.icon, (nextIcon) => {
+                            const next = [...cards];
+                            next[idx] = { ...next[idx], icon: nextIcon };
+                            setField('cards', next);
+                          })
+                        }
+                        className="w-11 h-11 rounded-full inline-flex items-center justify-center shrink-0 hover:scale-105 transition-transform disabled:cursor-default"
                         style={{ backgroundColor: accentColor, color: d.darkCards ? '#FFFFFF' : '#0F0F10' }}
                       >
                         <span className="material-symbols-outlined text-[20px]">{c.icon}</span>
-                      </span>
+                      </button>
+                    ) : (
+                      !previewMode && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openIconEditor('', (nextIcon) => {
+                              const next = [...cards];
+                              next[idx] = { ...next[idx], icon: nextIcon };
+                              setField('cards', next);
+                            })
+                          }
+                          className="self-start px-2 py-0.5 rounded border border-dashed border-current/40 text-[10px] font-mono opacity-60 hover:opacity-100"
+                        >
+                          + Icon
+                        </button>
+                      )
                     )}
                     <h3 className="font-headline text-title-md font-bold">{c.title}</h3>
                     {c.desc && <p className={`font-body text-body-sm ${d.darkCards ? 'text-white/75' : 'text-[#52525B]'}`}>{c.desc}</p>}
@@ -757,16 +864,44 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                   key={idx}
                   className="rounded-lg border border-white/10 bg-white/[0.03] p-6 flex flex-col items-center text-center gap-4 hover:border-white/25 transition-colors"
                 >
-                  <div
-                    style={{ backgroundColor: accentColor }}
-                    className={`w-12 h-12 text-white inline-flex items-center justify-center shadow-lg ${
-                      d.diamondIcons ? 'rotate-45 rounded-md' : 'rounded-full'
-                    }`}
-                  >
-                    <span className={`material-symbols-outlined text-[22px] ${d.diamondIcons ? '-rotate-45' : ''}`}>
-                      {item.icon}
-                    </span>
-                  </div>
+                  {item.icon ? (
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      title={previewMode ? undefined : 'Click to replace or delete icon'}
+                      onClick={() =>
+                        openIconEditor(item.icon, (nextIcon) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], icon: nextIcon };
+                          setField('items', next);
+                        })
+                      }
+                      style={{ backgroundColor: accentColor }}
+                      className={`w-12 h-12 text-white inline-flex items-center justify-center shadow-lg hover:scale-105 transition-transform disabled:cursor-default ${
+                        d.diamondIcons ? 'rotate-45 rounded-md' : 'rounded-full'
+                      }`}
+                    >
+                      <span className={`material-symbols-outlined text-[22px] ${d.diamondIcons ? '-rotate-45' : ''}`}>
+                        {item.icon}
+                      </span>
+                    </button>
+                  ) : (
+                    !previewMode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openIconEditor('', (nextIcon) => {
+                            const next = [...d.items];
+                            next[idx] = { ...next[idx], icon: nextIcon };
+                            setField('items', next);
+                          })
+                        }
+                        className="px-2 py-0.5 rounded border border-dashed border-white/30 text-[10px] font-mono text-white/60 hover:text-white"
+                      >
+                        + Icon
+                      </button>
+                    )
+                  )}
                   <h3 className="font-headline text-title-md font-bold text-white">{item.title}</h3>
                   <p className="font-body text-body-sm text-white/70">{item.desc}</p>
                 </article>
@@ -850,6 +985,148 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
           </div>
         );
 
+      case 'feat-4col-color':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg text-center" />
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'sm:grid-cols-2 lg:grid-cols-4'} gap-gutter-md`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <article key={idx} className="rounded-md overflow-hidden border border-[#E4E4E7] bg-white text-[#0F0F10] flex flex-col justify-between shadow-sm">
+                  <div>
+                    <div style={{ backgroundColor: accentColor }} className="p-5 text-white flex flex-col items-center text-center gap-2.5">
+                      {item.icon ? (
+                        <button
+                          type="button"
+                          disabled={previewMode}
+                          title={previewMode ? undefined : 'Click to replace or delete icon'}
+                          onClick={() =>
+                            openIconEditor(item.icon, (nextIcon) => {
+                              const next = [...d.items];
+                              next[idx] = { ...next[idx], icon: nextIcon };
+                              setField('items', next);
+                            })
+                          }
+                          className="w-11 h-11 rounded-full bg-white text-[#0F0F10] inline-flex items-center justify-center shadow hover:scale-105 transition-transform disabled:cursor-default"
+                        >
+                          <span className="material-symbols-outlined text-[22px]">{item.icon}</span>
+                        </button>
+                      ) : (
+                        !previewMode && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openIconEditor('', (nextIcon) => {
+                                const next = [...d.items];
+                                next[idx] = { ...next[idx], icon: nextIcon };
+                                setField('items', next);
+                              })
+                            }
+                            className="px-2 py-0.5 rounded border border-dashed border-white/50 text-[10px] font-mono text-white/80"
+                          >
+                            + Icon
+                          </button>
+                        )
+                      )}
+                      <h3 className="font-headline text-title-md font-bold">{item.title}</h3>
+                    </div>
+                    <p className="p-5 text-center font-body text-body-sm text-[#52525B]">{item.desc}</p>
+                  </div>
+                  <div className="px-5 pb-5 flex justify-center">
+                    <a
+                      href={item.href || '#contact'}
+                      onClick={(e) => {
+                        if (!previewMode) e.preventDefault();
+                        else if (item.href?.endsWith('.html') && onNavigatePage) {
+                          e.preventDefault();
+                          onNavigatePage(item.href);
+                        }
+                      }}
+                      style={{ backgroundColor: accentColor }}
+                      className="px-4 py-1.5 rounded text-white font-body text-label-sm hover:opacity-90"
+                    >
+                      {item.cta || 'More Details'}
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'gal-case-studies':
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className="flex flex-col gap-1">
+              <span className="font-mono text-mono-sm uppercase tracking-wider" style={{ color: accentColor }}>{d.eyebrow}</span>
+              <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-[30px] font-bold text-white" />
+            </div>
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
+              {(d.items || []).map((item: any, idx: number) => (
+                <article key={idx} className="rounded-xl border border-white/10 bg-white/[0.04] p-6 flex flex-col justify-between gap-4 hover:border-white/25 transition-colors">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/10" style={{ color: accentColor }}>
+                        {item.tag}
+                      </span>
+                      {item.icon && (
+                        <button
+                          type="button"
+                          disabled={previewMode}
+                          title={previewMode ? undefined : 'Click to replace or delete icon'}
+                          onClick={() =>
+                            openIconEditor(item.icon, (nextIcon) => {
+                              const next = [...d.items];
+                              next[idx] = { ...next[idx], icon: nextIcon };
+                              setField('items', next);
+                            })
+                          }
+                          className="text-white/80 hover:text-white disabled:cursor-default"
+                        >
+                          <span className="material-symbols-outlined text-[22px]" style={{ color: accentColor }}>{item.icon}</span>
+                        </button>
+                      )}
+                    </div>
+                    <h3 className="font-headline text-headline-md font-bold text-white">{item.title}</h3>
+                    <p className="font-body text-body-sm text-white/70">{item.desc}</p>
+                  </div>
+                  <div className="pt-3 border-t border-white/10 font-mono text-title-md font-bold" style={{ color: accentColor }}>
+                    {item.metric}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 'num-kpi-dark':
+        return (
+          <div className={`px-gutter-xl grid grid-cols-2 ${isCompact ? '' : 'md:grid-cols-4'} gap-gutter-md ${maxWidthClass}`}>
+            {(d.stats || []).map((s: any, idx: number) => (
+              <div key={idx} className="rounded-lg border border-white/10 bg-white/[0.05] p-6 flex flex-col items-center text-center gap-2">
+                {s.icon && (
+                  <button
+                    type="button"
+                    disabled={previewMode}
+                    title={previewMode ? undefined : 'Click to replace or delete icon'}
+                    onClick={() =>
+                      openIconEditor(s.icon, (nextIcon) => {
+                        const next = [...d.stats];
+                        next[idx] = { ...next[idx], icon: nextIcon };
+                        setField('stats', next);
+                      })
+                    }
+                    className="mb-1 hover:scale-110 transition-transform disabled:cursor-default"
+                  >
+                    <span className="material-symbols-outlined text-[24px]" style={{ color: accentColor }}>{s.icon}</span>
+                  </button>
+                )}
+                <EditableText as="span" value={s.value} onChange={(v) => { const next = [...d.stats]; next[idx] = { ...next[idx], value: v }; setField('stats', next); }} previewMode={previewMode} className="font-headline text-[34px] font-bold leading-none text-white tabular-nums" />
+                <EditableText as="span" value={s.label} onChange={(v) => { const next = [...d.stats]; next[idx] = { ...next[idx], label: v }; setField('stats', next); }} previewMode={previewMode} className="font-body text-body-sm text-white/75" />
+              </div>
+            ))}
+          </div>
+        );
+
       case 'feat-3col':
       case 'feat-grid6':
         return (
@@ -876,9 +1153,41 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                   key={idx}
                   className="rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col gap-gutter-sm h-full"
                 >
-                  <span className="material-symbols-outlined text-[24px]" style={{ color: accentColor }} aria-hidden="true">
-                    {item.icon}
-                  </span>
+                  {item.icon ? (
+                    <button
+                      type="button"
+                      disabled={previewMode}
+                      title={previewMode ? undefined : 'Click to replace or delete icon'}
+                      onClick={() =>
+                        openIconEditor(item.icon, (nextIcon) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], icon: nextIcon };
+                          setField('items', next);
+                        })
+                      }
+                      className="self-start p-1 rounded hover:bg-light-secondary-container transition-colors disabled:cursor-default"
+                    >
+                      <span className="material-symbols-outlined text-[24px]" style={{ color: accentColor }} aria-hidden="true">
+                        {item.icon}
+                      </span>
+                    </button>
+                  ) : (
+                    !previewMode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openIconEditor('', (nextIcon) => {
+                            const next = [...d.items];
+                            next[idx] = { ...next[idx], icon: nextIcon };
+                            setField('items', next);
+                          })
+                        }
+                        className="self-start px-2 py-0.5 rounded border border-dashed border-light-outline-variant text-[10px] font-mono text-light-on-surface-variant hover:border-light-primary hover:text-light-primary"
+                      >
+                        + Icon
+                      </button>
+                    )
+                  )}
                   <EditableText
                     as="h3"
                     value={item.title}
@@ -1629,6 +1938,13 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
     >
       {toolbar}
       {renderContent()}
+      <IconPickerModal
+        isOpen={iconPicker.open}
+        currentIcon={iconPicker.current}
+        onSelect={(iconName) => iconPicker.onApply(iconName)}
+        onDelete={() => iconPicker.onApply('')}
+        onClose={() => setIconPicker((s) => ({ ...s, open: false }))}
+      />
     </section>
   );
 };

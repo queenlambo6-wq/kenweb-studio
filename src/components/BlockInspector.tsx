@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
-import { BlockButton, BlockInstance, BlockStyle } from '../types/studio';
+import { BlockButton, BlockInstance, BlockStyle, PageData } from '../types/studio';
 import { COLOR_PRESETS, createButton } from '../data/catalog';
 
 interface BlockInspectorProps {
   block: BlockInstance;
+  pages: PageData[];
   onUpdateStyle: (blockId: string, patch: Partial<BlockStyle>) => void;
   onUpdateData: (blockId: string, patch: (prev: Record<string, any>) => Record<string, any>) => void;
   onClose: () => void;
@@ -11,6 +12,7 @@ interface BlockInspectorProps {
 
 export const BlockInspector: React.FC<BlockInspectorProps> = ({
   block,
+  pages,
   onUpdateStyle,
   onUpdateData,
   onClose,
@@ -506,10 +508,36 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
                       type="text"
                       value={btn.href}
                       onChange={(e) => handleUpdateButton(btn.id, { href: e.target.value })}
-                      placeholder="#contact or URL"
+                      placeholder="#contact or page.html"
                       className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-[11px] text-light-on-surface"
                     />
                   </div>
+
+                  {/* Quick Connect Button to Site Page or Section */}
+                  <select
+                    aria-label="Connect button to page or section"
+                    value={pages.some((p) => p.id === btn.href) ? btn.href : ''}
+                    onChange={(e) => {
+                      if (e.target.value) handleUpdateButton(btn.id, { href: e.target.value });
+                    }}
+                    className="w-full rounded border border-light-outline-variant bg-white px-2 py-1 font-body text-[12px] text-light-on-surface"
+                  >
+                    <option value="">Connect to Page or Section...</option>
+                    <optgroup label="Site Pages">
+                      {pages.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          Page: {p.name} ({p.id})
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Page Sections">
+                      <option value="#services">Section: #services</option>
+                      <option value="#gallery">Section: #gallery</option>
+                      <option value="#pricing">Section: #pricing</option>
+                      <option value="#contact">Section: #contact</option>
+                      <option value="#booking">Section: #booking</option>
+                    </optgroup>
+                  </select>
 
                   <div className="grid grid-cols-3 gap-gutter-xs items-center">
                     <select
