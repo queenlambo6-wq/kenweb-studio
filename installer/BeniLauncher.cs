@@ -18,7 +18,7 @@ namespace BeniWebBuilder
         [STAThread]
         static void Main()
         {
-            const string appUrl = "https://kenweb-studio.vercel.app";
+            const string appUrl = "https://www.benisite.com";
             string[] candidates = new string[]
             {
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe"),

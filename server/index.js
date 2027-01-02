@@ -17,10 +17,16 @@ const DEFAULT_DB = {
   users: [],
   sessions: {},
   projects: {},
+  publishedSites: {},
   assets: [],
   submissions: [],
   events: [],
 };
+
+const RESERVED_SUBDOMAINS = new Set([
+  'www', 'api', 'admin', 'app', 'mail', 'smtp', 'ftp', 'ns1', 'ns2',
+  'cdn', 'static', 'assets', 'support', 'help', 'docs', 'blog', 'status',
+]);
 
 const SERVER_STARTED_AT = Date.now();
 
@@ -490,6 +496,65 @@ const server = http.createServer(async (req, res) => {
       db.submissions = db.submissions.filter((s) => s.id !== id);
       writeDb(db);
       return sendJson(res, 200, { ok: true });
+    }
+
+    // FREE SUBDOMAIN HOSTING ON BENISITE.COM
+    if (pathname === '/api/sites/check' && req.method === 'GET') {
+      const raw = String(url.searchParams.get('subdomain') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const db = readDb();
+      const reserved = RESERVED_SUBDOMAINS.has(raw) || raw.length < 2;
+      const existing = db.publishedSites?.[raw];
+      return sendJson(res, 200, {
+        subdomain: raw,
+        available: !reserved && !existing,
+        reserved,
+        takenBy: existing ? existing.projectName : null,
+        url: raw ? `https://${raw}.benisite.com` : null,
+      });
+    }
+
+    if (pathname === '/api/sites/publish' && req.method === 'POST') {
+      const body = await readBody(req);
+      const raw = String(body.subdomain || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!raw || raw.length < 2 || RESERVED_SUBDOMAINS.has(raw)) {
+        return sendJson(res, 400, { error: 'Please choose a valid subdomain name (min 2 letters/numbers, not reserved).' });
+      }
+      if (!body.files || typeof body.files !== 'object' || !body.files['index.html']) {
+        return sendJson(res, 400, { error: 'Site HTML bundle is required to publish.' });
+      }
+      const db = readDb();
+      if (!db.publishedSites) db.publishedSites = {};
+      db.publishedSites[raw] = {
+        subdomain: raw,
+        projectName: String(body.projectName || raw),
+        ownerEmail: String(body.ownerEmail || ''),
+        files: body.files,
+        publishedAt: new Date().toISOString(),
+      };
+      logEvent(db, 'publish', `Published free site to ${raw}.benisite.com`, body.ownerEmail || 'creator');
+      writeDb(db);
+      return sendJson(res, 200, {
+        ok: true,
+        subdomain: raw,
+        subdomainUrl: `https://${raw}.benisite.com`,
+        instantUrl: `/api/site-serve?subdomain=${raw}&page=index.html`,
+        publishedAt: db.publishedSites[raw].publishedAt,
+      });
+    }
+
+    if (pathname === '/api/site-serve' && req.method === 'GET') {
+      const raw = String(url.searchParams.get('subdomain') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const page = String(url.searchParams.get('page') || 'index.html').replace(/^\/+/, '') || 'index.html';
+      const db = readDb();
+      const site = db.publishedSites?.[raw];
+      if (!site || !site.files) {
+        res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(`<h1>${raw}.benisite.com is available!</h1><p>Publish your site on Beni Web Builder.</p>`);
+      }
+      const content = site.files[page] || site.files['index.html'];
+      const ct = page.endsWith('.css') ? 'text/css; charset=utf-8' : page.endsWith('.xml') ? 'application/xml; charset=utf-8' : 'text/html; charset=utf-8';
+      res.writeHead(200, { 'Content-Type': ct });
+      return res.end(content);
     }
 
     // ADMIN: Full Overview & Metrics

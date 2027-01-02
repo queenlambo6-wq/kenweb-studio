@@ -477,7 +477,7 @@ ${cookieBanner}
 }
 
 export function generateSitemapXml(project: SiteProject): string {
-  const base = `https://${project.subdomain || 'mysite'}.mywebsite.com`;
+  const base = `https://${project.subdomain || 'mysite'}.benisite.com`;
   const urls = project.pages
     .map(
       (p) => `  <url>
@@ -501,6 +501,19 @@ export function downloadBlob(blob: Blob, filename: string) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export function buildHostedSiteBundle(project: SiteProject, includeSitemap = true): Record<string, string> {
+  const files: Record<string, string> = {
+    'styles.css': STANDALONE_CSS,
+  };
+  for (const page of project.pages) {
+    files[page.id] = generatePageHtml(project, page, './styles.css');
+  }
+  if (includeSitemap) {
+    files['sitemap.xml'] = generateSitemapXml(project);
+  }
+  return files;
 }
 
 export async function exportProjectAsZip(project: SiteProject, includeSitemap = true): Promise<number> {

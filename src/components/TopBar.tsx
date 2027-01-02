@@ -111,7 +111,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {activeView === 'builder' && (
             <span className="hidden 2xl:inline-block font-mono text-mono-sm text-light-on-surface-variant bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded border border-light-outline-variant whitespace-nowrap">
-              {siteSlug}.beni.local/{activePageId}
+              {siteSlug}.benisite.com/{activePageId}
             </span>
           )}
         </div>

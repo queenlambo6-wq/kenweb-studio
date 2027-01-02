@@ -9,10 +9,16 @@ const DEFAULT_DB = {
   users: [],
   sessions: {},
   projects: {},
+  publishedSites: {},
   assets: [],
   submissions: [],
   events: [],
 };
+
+const RESERVED_SUBDOMAINS = new Set([
+  'www', 'api', 'admin', 'app', 'mail', 'smtp', 'ftp', 'ns1', 'ns2',
+  'cdn', 'static', 'assets', 'support', 'help', 'docs', 'blog', 'status',
+]);
 
 function readDb() {
   try {
@@ -297,6 +303,81 @@ export default async function handler(req, res) {
       db.submissions.unshift(entry);
       writeDb(db);
       return res.status(201).json({ ok: true, submission: entry });
+    }
+
+    if (pathname === '/api/sites/check' && req.method === 'GET') {
+      const raw = String(url.searchParams.get('subdomain') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const db = readDb();
+      const reserved = RESERVED_SUBDOMAINS.has(raw) || raw.length < 2;
+      const existing = db.publishedSites?.[raw];
+      return res.status(200).json({
+        subdomain: raw,
+        available: !reserved && !existing,
+        reserved,
+        takenBy: existing ? existing.projectName : null,
+        url: raw ? `https://${raw}.benisite.com` : null,
+      });
+    }
+
+    if (pathname === '/api/sites/publish' && req.method === 'POST') {
+      const raw = String(body.subdomain || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!raw || raw.length < 2 || RESERVED_SUBDOMAINS.has(raw)) {
+        return res.status(400).json({ error: 'Please choose a valid subdomain name (min 2 letters/numbers, not reserved).' });
+      }
+      if (!body.files || typeof body.files !== 'object' || !body.files['index.html']) {
+        return res.status(400).json({ error: 'Site HTML bundle is required to publish.' });
+      }
+      const db = readDb();
+      if (!db.publishedSites) db.publishedSites = {};
+      db.publishedSites[raw] = {
+        subdomain: raw,
+        projectName: String(body.projectName || raw),
+        ownerEmail: String(body.ownerEmail || ''),
+        files: body.files,
+        publishedAt: new Date().toISOString(),
+      };
+      logEvent(db, 'publish', `Published free site to ${raw}.benisite.com`, body.ownerEmail || 'creator');
+      writeDb(db);
+      return res.status(200).json({
+        ok: true,
+        subdomain: raw,
+        subdomainUrl: `https://${raw}.benisite.com`,
+        instantUrl: `https://www.benisite.com/s/${raw}`,
+        publishedAt: db.publishedSites[raw].publishedAt,
+      });
+    }
+
+    if (pathname === '/api/sites' && req.method === 'GET') {
+      const db = readDb();
+      const sites = Object.values(db.publishedSites || {}).map((s) => ({
+        subdomain: s.subdomain,
+        projectName: s.projectName,
+        publishedAt: s.publishedAt,
+        subdomainUrl: `https://${s.subdomain}.benisite.com`,
+        instantUrl: `https://www.benisite.com/s/${s.subdomain}`,
+      }));
+      return res.status(200).json({ sites });
+    }
+
+    if (pathname === '/api/site-serve' && req.method === 'GET') {
+      const raw = String(url.searchParams.get('subdomain') || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      let page = String(url.searchParams.get('page') || 'index.html').replace(/^\/+/, '');
+      if (!page) page = 'index.html';
+      const db = readDb();
+      const site = db.publishedSites?.[raw];
+      if (!site || !site.files) {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        return res.status(404).send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${raw || 'Site'}.benisite.com — Claim Free on Beni Web Builder</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#0F0F10;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}.card{max-width:480px;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:36px;background:#18181B}.badge{display:inline-block;padding:6px 12px;border-radius:99px;background:rgba(234,88,12,.2);color:#FB923C;font-size:12px;font-family:monospace;margin-bottom:14px}a{display:inline-block;margin-top:20px;padding:12px 24px;border-radius:8px;background:#EA580C;color:#fff;text-decoration:none;font-weight:600}</style></head><body><div class="card"><span class="badge">BENISITE.COM FREE HOSTING</span><h1>${raw || 'This subdomain'}.benisite.com is available!</h1><p style="color:#a1a1aa">Build and publish your website here for free with Beni Web Builder by Create For More.</p><a href="https://www.benisite.com">Claim This Subdomain Free</a></div></body></html>`);
+      }
+      const content = site.files[page] || site.files['index.html'];
+      if (page.endsWith('.css')) {
+        res.setHeader('Content-Type', 'text/css; charset=utf-8');
+      } else if (page.endsWith('.xml')) {
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      } else {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      }
+      return res.status(200).send(content);
     }
 
     if (pathname === '/api/admin/event' && req.method === 'POST') {

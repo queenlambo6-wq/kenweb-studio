@@ -3,7 +3,19 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<subdomain>(?!www\\.)[a-z0-9-]+)\\.benisite\\.com"
+        }
+      ],
+      "destination": "/api/site-serve?subdomain=:subdomain&page=:path*"
+    },
+    { "source": "/s/:subdomain/:page*", "destination": "/api/site-serve?subdomain=:subdomain&page=:page*" },
+    { "source": "/s/:subdomain", "destination": "/api/site-serve?subdomain=:subdomain&page=index.html" },
     { "source": "/api/(.*)", "destination": "/api/[...route]" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|downloads/).*)", "destination": "/index.html" }
   ]
 }

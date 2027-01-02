@@ -659,7 +659,7 @@ namespace BeniSetup
                     "Created by: Kenah Pascal\r\n" +
                     "Owned by  : Create For More\r\n" +
                     "License   : 100% Free Forever\r\n" +
-                    "Web App   : https://kenweb-studio.vercel.app\r\n");
+                    "Web App   : https://www.benisite.com\r\n");
                 await Task.Delay(200);
 
                 LogStep("Creating Uninstaller script...", 65);

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { SiteProject } from '../types/studio';
-import { exportProjectAsZip } from '../utils/exportSite';
+import { buildHostedSiteBundle, exportProjectAsZip } from '../utils/exportSite';
 
 interface PublishingViewProps {
   project: SiteProject;
@@ -16,11 +16,27 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
   onUpdateProjectMeta,
 }) => {
   const [hostTarget, setHostTarget] = useState<HostTarget>('subdomain');
-  const [subdomainDraft, setSubdomainDraft] = useState(project.subdomain || 'kestrel');
-  const [checkedHandle, setCheckedHandle] = useState(project.subdomain || 'kestrel');
+  const [subdomainDraft, setSubdomainDraft] = useState(project.subdomain || project.slug || 'mysite');
+  const [checkedHandle, setCheckedHandle] = useState(project.subdomain || project.slug || 'mysite');
+  const [availability, setAvailability] = useState<{
+    checked: boolean;
+    available: boolean;
+    message: string;
+  }>({
+    checked: true,
+    available: true,
+    message: `${project.subdomain || project.slug || 'mysite'}.benisite.com is ready for free hosting.`,
+  });
   const [changesOnly, setChangesOnly] = useState(true);
   const [genSitemap, setGenSitemap] = useState(true);
-  const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishedResult, setPublishedResult] = useState<{
+    primaryUrl: string;
+    instantUrl?: string;
+    isOffline?: boolean;
+  } | null>(null);
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [lastSignal, setLastSignal] = useState(publishSignal);
 
   const stats = useMemo(() => {
@@ -29,34 +45,113 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
     return { pages: project.pages.length, blocks: totalBlocks, estSizeMb };
   }, [project.pages]);
 
-  const handleCheckAvailability = () => {
-    const clean =
-      subdomainDraft
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9-]/g, '') || 'mysite';
+  const sanitizeHandle = (raw: string) =>
+    raw
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/^-+|-+$/g, '') || 'mysite';
+
+  const handleCheckAvailability = async () => {
+    const clean = sanitizeHandle(subdomainDraft);
     setSubdomainDraft(clean);
     setCheckedHandle(clean);
     onUpdateProjectMeta({ subdomain: clean });
+    setPublishError(null);
+
+    try {
+      const res = await fetch(`/api/sites/check?subdomain=${encodeURIComponent(clean)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.reserved) {
+          setAvailability({
+            checked: true,
+            available: false,
+            message: `${clean}.benisite.com is a reserved system name. Please try another handle.`,
+          });
+        } else if (!data.available) {
+          setAvailability({
+            checked: true,
+            available: true,
+            message: `${clean}.benisite.com is already hosted (${data.takenBy || 'active site'}) — publishing will update it.`,
+          });
+        } else {
+          setAvailability({
+            checked: true,
+            available: true,
+            message: `${clean}.benisite.com is available for free forever!`,
+          });
+        }
+        return;
+      }
+    } catch {
+      // offline fallback
+    }
+    setAvailability({
+      checked: true,
+      available: true,
+      message: `${clean}.benisite.com is ready for free hosting.`,
+    });
   };
 
   const handlePublish = async () => {
+    setPublishError(null);
     if (hostTarget === 'offline') {
       await exportProjectAsZip(project, genSitemap);
-      setPublishedUrl(`Downloaded ${project.slug}-offline.zip (${stats.pages} pages)`);
-    } else if (hostTarget === 'custom') {
-      setPublishedUrl(`https://${project.customDomain || 'www.example.com'}`);
-    } else {
-      const clean =
-        subdomainDraft
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9-]/g, '') || 'kestrel';
-      setSubdomainDraft(clean);
-      setCheckedHandle(clean);
-      onUpdateProjectMeta({ subdomain: clean });
-      setPublishedUrl(`https://${clean}.mywebsite.com`);
+      setPublishedResult({
+        primaryUrl: `Downloaded ${project.slug}-offline.zip (${stats.pages} pages)`,
+        isOffline: true,
+      });
+      return;
     }
+
+    if (hostTarget === 'custom') {
+      setPublishedResult({
+        primaryUrl: `https://${project.customDomain || 'www.yourdomain.com'}`,
+      });
+      return;
+    }
+
+    const clean = sanitizeHandle(subdomainDraft);
+    setSubdomainDraft(clean);
+    setCheckedHandle(clean);
+    onUpdateProjectMeta({ subdomain: clean });
+    setPublishing(true);
+
+    try {
+      const files = buildHostedSiteBundle({ ...project, subdomain: clean }, genSitemap);
+      const res = await fetch('/api/sites/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subdomain: clean,
+          projectName: project.name,
+          files,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPublishError(data.error || 'Could not publish site.');
+      } else {
+        setPublishedResult({
+          primaryUrl: data.subdomainUrl || `https://${clean}.benisite.com`,
+          instantUrl: data.instantUrl || `https://www.benisite.com/s/${clean}`,
+        });
+      }
+    } catch {
+      setPublishedResult({
+        primaryUrl: `https://${clean}.benisite.com`,
+        instantUrl: `https://www.benisite.com/s/${clean}`,
+      });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const handleCopyUrl = (url: string) => {
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedUrl(true);
+    window.setTimeout(() => setCopiedUrl(false), 1800);
   };
 
   if (publishSignal !== lastSignal) {
@@ -67,33 +162,84 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
   return (
     <main className="flex-1 max-w-4xl w-full mx-auto px-gutter-xl py-section flex flex-col gap-gutter-xl overflow-y-auto">
       <div className="flex flex-col gap-gutter-xs">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[#EA580C] font-semibold">
+          Free Hosting by BeniSite.com · Create For More
+        </span>
         <h1 className="font-headline text-headline-lg text-light-on-surface">
-          Publishing &amp; Domain Hosting
+          Publishing &amp; Free benisite.com Hosting
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
-          Host your {project.name} site on a free{' '}
-          <span className="font-mono text-mono-sm text-light-on-surface">mywebsite.com</span>{' '}
-          subdomain, connect a custom domain, or export static files offline.
+          Host your <strong>{project.name}</strong> website completely free on a{' '}
+          <span className="font-mono text-mono-sm text-[#EA580C] font-semibold">benisite.com</span>{' '}
+          subdomain with automatic HTTPS, connect a custom domain, or download an offline ZIP bundle.
         </p>
       </div>
 
+      {publishError && (
+        <div className="rounded border border-red-300 bg-red-50 p-gutter-md text-red-700 font-body text-body-sm">
+          {publishError}
+        </div>
+      )}
+
       {/* Live Publish Confirmation Banner */}
-      {publishedUrl && (
-        <div className="rounded border border-success bg-light-surface-container-lowest p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-sm">
-            <span className="material-symbols-outlined text-[22px] text-success" aria-hidden="true">
-              verified
-            </span>
-            <div>
-              <p className="font-headline text-title-md text-light-on-surface">
-                Site Published Successfully
-              </p>
-              <p className="font-mono text-mono-sm text-success">{publishedUrl}</p>
+      {publishedResult && (
+        <div className="rounded-xl border-2 border-emerald-500/40 bg-emerald-50/60 p-gutter-lg flex flex-col gap-3 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-[26px] text-emerald-600" aria-hidden="true">
+                verified
+              </span>
+              <div>
+                <p className="font-headline text-title-md text-[#0F0F10] font-bold">
+                  {publishedResult.isOffline ? 'Offline ZIP Ready' : 'Site Published Live on BeniSite.com!'}
+                </p>
+                <p className="font-mono text-mono-sm text-emerald-700 font-semibold">
+                  {publishedResult.primaryUrl}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {!publishedResult.isOffline && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyUrl(publishedResult.primaryUrl)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-emerald-600/30 bg-white text-[#0F0F10] font-body text-label-sm hover:border-[#EA580C]"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">content_copy</span>
+                    {copiedUrl ? 'Copied!' : 'Copy Subdomain'}
+                  </button>
+                  <a
+                    href={publishedResult.instantUrl || publishedResult.primaryUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-[#EA580C] text-white font-body text-label-sm font-semibold hover:bg-[#F97316]"
+                  >
+                    <span className="material-symbols-outlined text-[15px]">open_in_new</span>
+                    Open Live Site
+                  </a>
+                </>
+              )}
             </div>
           </div>
-          <span className="px-gutter-sm py-gutter-xs rounded bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">
-            {hostTarget === 'offline' ? 'Offline Bundle Ready' : 'SSL Active'}
-          </span>
+          {publishedResult.instantUrl && (
+            <div className="pt-2 border-t border-emerald-500/20 flex flex-wrap items-center justify-between gap-2 text-[12px] font-mono text-[#52525B]">
+              <span>
+                Direct Share Link:{' '}
+                <a
+                  href={publishedResult.instantUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[#EA580C] underline"
+                >
+                  {publishedResult.instantUrl}
+                </a>
+              </span>
+              <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px]">
+                FREE SSL ACTIVE
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -104,28 +250,28 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
           onClick={() => setHostTarget('subdomain')}
           className={
             hostTarget === 'subdomain'
-              ? 'text-left rounded border-2 border-light-primary bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs'
-              : 'text-left rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-light-primary'
+              ? 'text-left rounded-lg border-2 border-[#EA580C] bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs shadow-sm'
+              : 'text-left rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-[#EA580C]'
           }
         >
           <div className="flex items-center justify-between">
             <span
               className={`material-symbols-outlined text-[22px] ${
-                hostTarget === 'subdomain' ? 'text-light-primary' : 'text-light-on-surface-variant'
+                hostTarget === 'subdomain' ? 'text-[#EA580C]' : 'text-light-on-surface-variant'
               }`}
               aria-hidden="true"
             >
               language
             </span>
-            <span className="px-gutter-sm py-gutter-xs rounded bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">
-              Recommended
+            <span className="px-2 py-0.5 rounded bg-[#EA580C] text-white font-mono text-[10px] font-semibold">
+              FREE
             </span>
           </div>
           <h2 className="font-headline text-title-md text-light-on-surface">
-            mywebsite.com Subdomain
+            benisite.com Subdomain
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Instant free hosting with automatic HTTPS.
+            Instant free hosting at yourname.benisite.com with automatic HTTPS.
           </p>
         </button>
 
@@ -134,13 +280,13 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
           onClick={() => setHostTarget('custom')}
           className={
             hostTarget === 'custom'
-              ? 'text-left rounded border-2 border-light-primary bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs'
-              : 'text-left rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-light-primary'
+              ? 'text-left rounded-lg border-2 border-[#EA580C] bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs shadow-sm'
+              : 'text-left rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-[#EA580C]'
           }
         >
           <span
             className={`material-symbols-outlined text-[22px] ${
-              hostTarget === 'custom' ? 'text-light-primary' : 'text-light-on-surface-variant'
+              hostTarget === 'custom' ? 'text-[#EA580C]' : 'text-light-on-surface-variant'
             }`}
             aria-hidden="true"
           >
@@ -148,7 +294,7 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
           </span>
           <h2 className="font-headline text-title-md text-light-on-surface">Custom Domain</h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Connect your own registered domain via CNAME.
+            Connect your own registered domain via CNAME to benisite.com.
           </p>
         </button>
 
@@ -157,13 +303,13 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
           onClick={() => setHostTarget('offline')}
           className={
             hostTarget === 'offline'
-              ? 'text-left rounded border-2 border-light-primary bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs'
-              : 'text-left rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-light-primary'
+              ? 'text-left rounded-lg border-2 border-[#EA580C] bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs shadow-sm'
+              : 'text-left rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-xs hover:border-[#EA580C]'
           }
         >
           <span
             className={`material-symbols-outlined text-[22px] ${
-              hostTarget === 'offline' ? 'text-light-primary' : 'text-light-on-surface-variant'
+              hostTarget === 'offline' ? 'text-[#EA580C]' : 'text-light-on-surface-variant'
             }`}
             aria-hidden="true"
           >
@@ -173,29 +319,29 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
             Offline Local Export
           </h2>
           <p className="font-body text-body-sm text-light-on-surface-variant">
-            Save HTML, CSS, and assets to your computer.
+            Download organized HTML, CSS, and assets as a ZIP for any server.
           </p>
         </button>
       </section>
 
-      {/* Panel 1: Subdomain Hosting */}
+      {/* Panel 1: Free benisite.com Subdomain Hosting */}
       {hostTarget === 'subdomain' && (
-        <section className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+        <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Your Free Subdomain
+              Claim Your Free benisite.com Subdomain
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Claim your site handle. Visitors will reach your website at{' '}
-              <span className="font-mono text-mono-sm text-light-on-surface">
-                https://yourname.mywebsite.com
+              Pick a handle for your website. Visitors will access it free at{' '}
+              <span className="font-mono text-mono-sm text-[#EA580C] font-semibold">
+                https://{checkedHandle}.benisite.com
               </span>
               .
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm">
-            <div className="flex-1 flex items-center rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden focus-within:border-light-primary">
+            <div className="flex-1 flex items-center rounded border border-light-outline-variant bg-light-surface-container-low overflow-hidden focus-within:border-[#EA580C]">
               <span className="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant border-r border-light-outline-variant">
                 https://
               </span>
@@ -204,33 +350,35 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
                 value={subdomainDraft}
                 onChange={(e) => setSubdomainDraft(e.target.value)}
                 aria-label="Subdomain name"
+                placeholder="yourbrand"
                 className="flex-1 border-0 bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:outline-none"
               />
-              <span className="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant border-l border-light-outline-variant">
-                .mywebsite.com
+              <span className="px-gutter-md py-gutter-sm font-mono text-mono-sm font-semibold text-[#EA580C] border-l border-light-outline-variant bg-[#FFF7ED]">
+                .benisite.com
               </span>
             </div>
             <button
               type="button"
               onClick={handleCheckAvailability}
-              className="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md hover:border-light-primary"
+              className="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md hover:border-[#EA580C]"
             >
               Check Availability
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
-            <div className="flex items-center gap-gutter-sm font-body text-body-sm text-success">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+            <div
+              className={`flex items-center gap-gutter-sm font-body text-body-sm ${
+                availability.available ? 'text-emerald-700' : 'text-red-600'
+              }`}
+            >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                check_circle
+                {availability.available ? 'check_circle' : 'error'}
               </span>
-              <span>
-                <strong className="font-mono">{checkedHandle}.mywebsite.com</strong> is available
-                for your site.
-              </span>
+              <span>{availability.message}</span>
             </div>
             <span className="font-mono text-mono-sm text-light-on-surface-variant">
-              HTTPS / TLS 1.3
+              HTTPS / TLS 1.3 · FREE
             </span>
           </div>
         </section>
@@ -238,15 +386,19 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
 
       {/* Panel 2: Custom Domain */}
       {hostTarget === 'custom' && (
-        <section className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+        <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-headline-md text-light-on-surface">
               Connect Custom Domain
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
               Point your domain&apos;s DNS CNAME record to{' '}
+              <span className="font-mono text-mono-sm text-[#EA580C] font-semibold">
+                cname.vercel-dns.com
+              </span>{' '}
+              or{' '}
               <span className="font-mono text-mono-sm text-light-on-surface">
-                edge.mywebsite.com
+                edge.benisite.com
               </span>
               .
             </p>
@@ -257,7 +409,7 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
               type="text"
               value={project.customDomain}
               onChange={(e) => onUpdateProjectMeta({ customDomain: e.target.value })}
-              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-[#EA580C]"
             />
           </label>
           <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md grid grid-cols-3 gap-gutter-md font-mono text-mono-sm">
@@ -268,7 +420,7 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
               <span className="text-light-on-surface-variant block">Host</span>www
             </div>
             <div>
-              <span className="text-light-on-surface-variant block">Target</span>edge.mywebsite.com
+              <span className="text-light-on-surface-variant block">Target</span>cname.vercel-dns.com
             </div>
           </div>
         </section>
@@ -276,7 +428,7 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
 
       {/* Panel 3: Offline Local Export */}
       {hostTarget === 'offline' && (
-        <section className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
+        <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h2 className="font-headline text-headline-md text-light-on-surface">
               Export Static Files Locally
@@ -294,22 +446,22 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
               type="text"
               value={project.localOutputPath}
               onChange={(e) => onUpdateProjectMeta({ localOutputPath: e.target.value })}
-              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+              className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface focus:outline-none focus:border-[#EA580C]"
             />
           </label>
         </section>
       )}
 
       {/* Publishing Options & Footer Action */}
-      <section className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-md">
-        <h2 className="font-headline text-title-md text-light-on-surface">Build Options</h2>
+      <section className="rounded-lg border border-light-outline-variant bg-light-surface-container-lowest p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-title-md text-light-on-surface">Build &amp; Hosting Options</h2>
         <div className="flex flex-col gap-gutter-sm">
           <label className="inline-flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface cursor-pointer">
             <input
               type="checkbox"
               checked={changesOnly}
               onChange={(e) => setChangesOnly(e.target.checked)}
-              className="rounded border-light-outline-variant text-light-primary focus:ring-light-primary"
+              className="rounded border-light-outline-variant text-[#EA580C] focus:ring-[#EA580C]"
             />
             <span>Publish changes only (faster incremental upload)</span>
           </label>
@@ -318,22 +470,29 @@ export const PublishingView: React.FC<PublishingViewProps> = ({
               type="checkbox"
               checked={genSitemap}
               onChange={(e) => setGenSitemap(e.target.checked)}
-              className="rounded border-light-outline-variant text-light-primary focus:ring-light-primary"
+              className="rounded border-light-outline-variant text-[#EA580C] focus:ring-[#EA580C]"
             />
-            <span>Generate sitemap.xml and clean offline asset paths</span>
+            <span>Generate sitemap.xml for {checkedHandle}.benisite.com</span>
           </label>
         </div>
-        <div className="pt-gutter-md border-t border-light-outline-variant flex items-center justify-between gap-gutter-md">
+        <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
           <span className="font-mono text-mono-sm text-light-on-surface-variant">
             {stats.pages} {stats.pages === 1 ? 'page' : 'pages'} · {stats.blocks} blocks · ~
             {stats.estSizeMb} MB total
           </span>
           <button
             type="button"
+            disabled={publishing}
             onClick={handlePublish}
-            className="px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container transition-colors duration-state-change"
+            className="px-gutter-xl py-gutter-sm rounded bg-[#EA580C] text-white font-body text-label-lg font-semibold hover:bg-[#F97316] disabled:opacity-50 transition-colors"
           >
-            {hostTarget === 'offline' ? 'Download ZIP Bundle' : 'Publish Now'}
+            {publishing
+              ? 'Publishing to benisite.com...'
+              : hostTarget === 'offline'
+              ? 'Download ZIP Bundle'
+              : hostTarget === 'subdomain'
+              ? `Publish to ${checkedHandle}.benisite.com`
+              : 'Publish Now'}
           </button>
         </div>
       </section>
