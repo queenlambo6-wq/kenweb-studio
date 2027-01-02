@@ -157,6 +157,52 @@ function renderBlockHtml(block: BlockInstance): string {
   </div>
 </section>`;
 
+    case 'shop-grid':
+      return `<section${anchor} class="kw-section"${inline}>
+  <div class="kw-container">
+    <span class="kw-mono" style="color:${escapeHtml(accent)}">${escapeHtml(d.eyebrow || 'ONLINE STORE')}</span>
+    <h2 class="kw-h2">${escapeHtml(d.heading || 'Featured Products')}</h2>
+    <p class="kw-muted">${escapeHtml(d.subheading || '')}</p>
+    <div class="kw-grid-3" style="margin-top:24px;">
+      ${(d.products || [])
+        .map(
+          (p: any) => `<article class="kw-card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;">
+        <div>
+          <img src="${escapeHtml(p.image?.src)}" alt="${escapeHtml(p.name)}" style="width:100%;height:220px;object-fit:cover;display:block;" />
+          <div style="padding:18px;">
+            <span class="kw-mono kw-muted">${escapeHtml(p.category || '')} · ${escapeHtml(p.stock || 'In Stock')}</span>
+            <h3 class="kw-h3" style="margin:6px 0;">${escapeHtml(p.name)}</h3>
+            <p class="kw-price" style="color:${escapeHtml(accent)};margin:4px 0;">${escapeHtml(p.price)}</p>
+            <p class="kw-muted">${escapeHtml(p.desc)}</p>
+          </div>
+        </div>
+        <div style="padding:0 18px 18px;">
+          <a class="kw-btn kw-btn-primary" style="width:100%;text-align:center;background:${escapeHtml(accent)};" href="${escapeHtml(p.buyHref || d.defaultBuyHref || '#contact')}">${escapeHtml(p.buyLabel || 'Buy Now')}</a>
+        </div>
+      </article>`
+        )
+        .join('')}
+    </div>
+  </div>
+</section>`;
+
+    case 'shop-featured':
+      return `<section${anchor} class="kw-section"${inline}>
+  <div class="kw-container kw-grid-2" style="align-items:center;">
+    <img src="${escapeHtml(d.image?.src)}" alt="${escapeHtml(d.name)}" style="width:100%;border-radius:12px;object-fit:cover;max-height:420px;" />
+    <div>
+      <span class="kw-mono" style="color:${escapeHtml(accent)}">${escapeHtml(d.badge || 'FEATURED')}</span>
+      <h2 class="kw-h2">${escapeHtml(d.name)}</h2>
+      <p class="kw-price" style="color:${escapeHtml(accent)}">${escapeHtml(d.price)}</p>
+      <p class="kw-muted">${escapeHtml(d.desc)}</p>
+      <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="kw-btn kw-btn-primary" style="background:${escapeHtml(accent)};" href="${escapeHtml(d.buyHref || '#contact')}">${escapeHtml(d.buyLabel || 'Buy Now')}</a>
+        <a class="kw-btn kw-btn-secondary" href="${escapeHtml(d.secondaryHref || '#contact')}">${escapeHtml(d.secondaryLabel || 'Ask a Question')}</a>
+      </div>
+    </div>
+  </div>
+</section>`;
+
     case 'ppl-pricing':
       return `<section${anchor} class="kw-section kw-surface-low">
   <div class="kw-container kw-grid-3">

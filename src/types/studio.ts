@@ -45,6 +45,7 @@ export interface SiteWidgetsConfig {
 export type BlockCategory =
   | 'Menu'
   | 'Header'
+  | 'Shop'
   | 'Features'
   | 'Article'
   | 'Image & Video'
@@ -74,6 +75,8 @@ export type BlockVariant =
   | 'hdr-diamond-collage'
   | 'hdr-gaming-neon'
   | 'hdr-gaming-orbit'
+  | 'shop-grid'
+  | 'shop-featured'
   | 'feat-3col'
   | 'feat-split'
   | 'feat-grid6'

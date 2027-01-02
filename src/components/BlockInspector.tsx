@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { BlockButton, BlockInstance, BlockStyle, PageData } from '../types/studio';
-import { COLOR_PRESETS, createButton, WORKSPACE_IMAGES } from '../data/catalog';
+import { COLOR_PRESETS, createButton, nextBlockId, WORKSPACE_IMAGES } from '../data/catalog';
 
 interface BlockInspectorProps {
   block: BlockInstance;
@@ -44,7 +44,9 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
     Boolean(d.image) ||
     block.variant === 'gal-2up' ||
     block.variant === 'hdr-cover' ||
-    block.variant === 'hdr-saas';
+    block.variant === 'hdr-saas' ||
+    block.variant === 'shop-grid' ||
+    block.variant === 'shop-featured';
   const buttons: BlockButton[] = Array.isArray(d.buttons) ? d.buttons : [];
   const supportsButtons =
     block.category === 'Header' ||
@@ -113,6 +115,317 @@ export const BlockInspector: React.FC<BlockInspectorProps> = ({
 
       {/* Scrollable Controls */}
       <div className="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-xl pb-20">
+        {/* 0. E-Commerce Shop Product Manager */}
+        {(block.variant === 'shop-grid' || block.variant === 'shop-featured') && (
+          <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+                E-Commerce Shop &amp; Products
+              </span>
+              {block.variant === 'shop-grid' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const existing: any[] = d.products || [];
+                    const sampleImg = WORKSPACE_IMAGES[existing.length % WORKSPACE_IMAGES.length];
+                    const nextProd = {
+                      id: nextBlockId('prod'),
+                      name: `Product ${existing.length + 1}`,
+                      price: '$49.00',
+                      compareAtPrice: '',
+                      badge: 'New',
+                      category: 'General',
+                      stock: 'In Stock',
+                      desc: 'Describe your product here.',
+                      image: { id: nextBlockId('pimg'), ...sampleImg },
+                      buyLabel: 'Buy Now',
+                      buyHref: d.defaultBuyHref || '#contact',
+                    };
+                    onUpdateData(block.id, (prev) => ({
+                      ...prev,
+                      products: [...(prev.products || []), nextProd],
+                    }));
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-white font-body text-[11px] font-semibold hover:bg-light-primary-container"
+                >
+                  <span className="material-symbols-outlined text-[14px]">add</span>
+                  Add Product
+                </button>
+              )}
+            </div>
+
+            {block.variant === 'shop-grid' ? (
+              <>
+                <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-2.5 flex flex-col gap-2">
+                  <span className="font-body text-[11px] font-semibold text-light-on-surface">
+                    Default &ldquo;Buy Now&rdquo; Destination
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={d.defaultBuyHref || '#contact'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onUpdateData(block.id, (prev) => ({
+                          ...prev,
+                          defaultBuyHref: val,
+                          products: (prev.products || []).map((p: any) => ({ ...p, buyHref: val })),
+                        }));
+                      }}
+                      className="flex-1 rounded border border-light-outline-variant bg-white px-2 py-1 font-mono text-[11px]"
+                    >
+                      <option value="#contact">Contact Section (#contact)</option>
+                      {pages.map((pg) => (
+                        <option key={pg.id} value={pg.id}>
+                          Page: {pg.name} ({pg.id})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <span className="font-body text-[10px] text-light-on-surface-variant">
+                    Buy Now connects to Contact by default. You can also set a custom page, WhatsApp, or checkout URL per product below.
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  {(d.products || []).map((prod: any, idx: number) => (
+                    <div
+                      key={prod.id || idx}
+                      className="rounded-lg border border-light-outline-variant bg-white p-2.5 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <img
+                          src={prod.image?.src}
+                          alt={prod.name}
+                          className="w-11 h-11 rounded object-cover border border-light-outline-variant shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={prod.name || ''}
+                            onChange={(e) => {
+                              const next = [...(d.products || [])];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                            }}
+                            placeholder="Product Name"
+                            className="w-full rounded border border-light-outline-variant px-2 py-1 font-body text-label-sm"
+                          />
+                        </div>
+                        {(d.products || []).length > 1 && (
+                          <button
+                            type="button"
+                            title="Delete product"
+                            onClick={() =>
+                              onUpdateData(block.id, (prev) => ({
+                                ...prev,
+                                products: (prev.products || []).filter((_: any, i: number) => i !== idx),
+                              }))
+                            }
+                            className="p-1 text-light-on-surface-variant hover:text-light-error"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={prod.price || ''}
+                          onChange={(e) => {
+                            const next = [...(d.products || [])];
+                            next[idx] = { ...next[idx], price: e.target.value };
+                            onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                          }}
+                          placeholder="Price (e.g. $49)"
+                          className="rounded border border-light-outline-variant px-2 py-1 font-mono text-[11px]"
+                        />
+                        <input
+                          type="text"
+                          value={prod.category || ''}
+                          onChange={(e) => {
+                            const next = [...(d.products || [])];
+                            next[idx] = { ...next[idx], category: e.target.value };
+                            onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                          }}
+                          placeholder="Category"
+                          className="rounded border border-light-outline-variant px-2 py-1 font-body text-[11px]"
+                        />
+                      </div>
+
+                      <label className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded border border-dashed border-light-primary text-light-primary font-body text-[11px] cursor-pointer hover:bg-light-secondary-container/40">
+                        <span className="material-symbols-outlined text-[14px]">upload</span>
+                        Upload Product Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              if (typeof reader.result === 'string') {
+                                const next = [...(d.products || [])];
+                                next[idx] = {
+                                  ...next[idx],
+                                  image: {
+                                    ...(next[idx].image || { id: nextBlockId('pimg'), alt: prod.name, title: prod.name }),
+                                    src: reader.result,
+                                  },
+                                };
+                                onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                              }
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="font-mono text-[10px] text-light-on-surface-variant">
+                          Buy Now Button Link (Page or Custom URL)
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <select
+                            value={
+                              pages.some((p) => p.id === prod.buyHref) || prod.buyHref === '#contact'
+                                ? prod.buyHref
+                                : '__custom__'
+                            }
+                            onChange={(e) => {
+                              if (e.target.value === '__custom__') return;
+                              const next = [...(d.products || [])];
+                              next[idx] = { ...next[idx], buyHref: e.target.value };
+                              onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                            }}
+                            className="w-1/2 rounded border border-light-outline-variant bg-light-surface-container-low px-1.5 py-1 font-mono text-[10px]"
+                          >
+                            <option value="#contact">Contact (#contact)</option>
+                            {pages.map((pg) => (
+                              <option key={pg.id} value={pg.id}>
+                                {pg.name}
+                              </option>
+                            ))}
+                            <option value="__custom__">Custom URL...</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={prod.buyHref || '#contact'}
+                            onChange={(e) => {
+                              const next = [...(d.products || [])];
+                              next[idx] = { ...next[idx], buyHref: e.target.value };
+                              onUpdateData(block.id, (prev) => ({ ...prev, products: next }));
+                            }}
+                            placeholder="#contact or https://..."
+                            className="w-1/2 rounded border border-light-outline-variant px-1.5 py-1 font-mono text-[10px]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="rounded-lg border border-light-outline-variant bg-white p-3 flex flex-col gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="font-mono text-[10px] text-light-on-surface-variant">
+                    Buy Now Link (Default: Contact)
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={
+                        pages.some((p) => p.id === d.buyHref) || (d.buyHref || '#contact') === '#contact'
+                          ? d.buyHref || '#contact'
+                          : '__custom__'
+                      }
+                      onChange={(e) => {
+                        if (e.target.value === '__custom__') return;
+                        onUpdateData(block.id, (prev) => ({ ...prev, buyHref: e.target.value }));
+                      }}
+                      className="w-1/2 rounded border border-light-outline-variant bg-light-surface-container-low px-2 py-1 font-mono text-[11px]"
+                    >
+                      <option value="#contact">Contact (#contact)</option>
+                      {pages.map((pg) => (
+                        <option key={pg.id} value={pg.id}>
+                          {pg.name} ({pg.id})
+                        </option>
+                      ))}
+                      <option value="__custom__">Custom URL...</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={d.buyHref || '#contact'}
+                      onChange={(e) =>
+                        onUpdateData(block.id, (prev) => ({ ...prev, buyHref: e.target.value }))
+                      }
+                      placeholder="#contact or https://..."
+                      className="w-1/2 rounded border border-light-outline-variant px-2 py-1 font-mono text-[11px]"
+                    />
+                  </div>
+                </label>
+                <label className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-dashed border-light-primary text-light-primary font-body text-label-sm cursor-pointer hover:bg-light-secondary-container/40">
+                  <span className="material-symbols-outlined text-[15px]">upload</span>
+                  Upload Product Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          onUpdateData(block.id, (prev) => ({
+                            ...prev,
+                            image: { ...(prev.image || { id: nextBlockId('fimg'), alt: prev.name, title: prev.name }), src: reader.result },
+                          }));
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* 0b. Card Links Manager for 4-Col Color Cards */}
+        {block.variant === 'feat-4col-color' && Array.isArray(d.items) && (
+          <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <span className="font-headline text-label-md text-light-on-surface uppercase tracking-wider">
+              Card Button Links
+            </span>
+            {d.items.map((item: any, idx: number) => (
+              <div key={idx} className="flex items-center gap-1.5">
+                <span className="w-24 truncate font-body text-[11px] font-medium text-light-on-surface">
+                  {item.title}
+                </span>
+                <select
+                  value={pages.some((p) => p.id === item.href) || (item.href || '#contact') === '#contact' ? item.href || '#contact' : '__custom__'}
+                  onChange={(e) => {
+                    if (e.target.value === '__custom__') return;
+                    const next = [...d.items];
+                    next[idx] = { ...next[idx], href: e.target.value };
+                    onUpdateData(block.id, (prev) => ({ ...prev, items: next }));
+                  }}
+                  className="flex-1 rounded border border-light-outline-variant bg-white px-2 py-1 font-mono text-[10px]"
+                >
+                  <option value="#contact">Contact (#contact)</option>
+                  {pages.map((pg) => (
+                    <option key={pg.id} value={pg.id}>
+                      {pg.name} ({pg.id})
+                    </option>
+                  ))}
+                  <option value="__custom__">Custom URL</option>
+                </select>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* 1. Logo Section (for Menu & Footer blocks) */}
         {isMenuOrFooter && (
           <section className="flex flex-col gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">

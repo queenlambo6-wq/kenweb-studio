@@ -3,6 +3,7 @@ import { BlockButton, BlockCatalogItem, BlockCategory, BlockInstance, BlockVaria
 export const BLOCK_CATEGORIES: BlockCategory[] = [
   'Menu',
   'Header',
+  'Shop',
   'Features',
   'Article',
   'Image & Video',
@@ -174,6 +175,24 @@ export const BLOCK_CATALOG: BlockCatalogItem[] = [
     title: 'Dark Streamer Hero + Neon Orbit Ring',
     desc: 'Matte-black creator hero with gradient CTA and dual photos inside a glowing orbit ring.',
     badge: 'Streamer',
+    wireframe: 'split',
+  },
+
+  // SHOP / E-COMMERCE
+  {
+    id: 'shop-grid',
+    category: 'Shop',
+    title: 'E-Commerce Product Storefront',
+    desc: 'Full online shop grid where you can upload, add & update products with Buy Now buttons linked to Contact (or any page/URL).',
+    badge: 'Shop',
+    wireframe: 'cols3',
+  },
+  {
+    id: 'shop-featured',
+    category: 'Shop',
+    title: 'Featured Product Spotlight',
+    desc: 'High-converting single product showcase with gallery photo, price, specs, and customizable Buy Now link.',
+    badge: 'Product',
     wireframe: 'split',
   },
 
@@ -1327,6 +1346,83 @@ export function createBlockFromVariant(variant: BlockVariant): BlockInstance {
           ctaLabel: 'Subscribe',
           copyright: '© 2027 Built offline with Kenweb Studio.',
           links: ['Privacy', 'Terms', 'RSS'],
+        },
+      };
+    case 'shop-grid':
+      return {
+        id,
+        variant,
+        category: 'Shop',
+        label: 'Shop · E-Commerce Store',
+        style: { bgColor: '#FFFFFF', textColor: '#0F0F10', accentColor: '#EA580C', paddingY: 48, imageHeight: 220, borderRadius: 10 },
+        data: {
+          eyebrow: 'ONLINE STORE',
+          heading: 'Featured Products',
+          subheading: 'Browse our curated collection. Click any product to edit details, upload your own photos, or point Buy Now to Contact or checkout.',
+          defaultBuyHref: '#contact',
+          products: [
+            {
+              id: nextBlockId('prod'),
+              name: 'Artisan Pour-Over Coffee Set',
+              price: '$89.00',
+              compareAtPrice: '$115.00',
+              badge: 'Best Seller',
+              category: 'Lifestyle',
+              stock: 'In Stock',
+              desc: 'Handcrafted ceramic dripper and insulated carafe built for daily studio rituals.',
+              image: { id: `${id}-p1`, ...WORKSPACE_IMAGES[4] },
+              buyLabel: 'Buy Now',
+              buyHref: '#contact',
+            },
+            {
+              id: nextBlockId('prod'),
+              name: 'Minimalist Oak Desk Lamp',
+              price: '$149.00',
+              compareAtPrice: '$189.00',
+              badge: 'New Arrival',
+              category: 'Workspace',
+              stock: 'In Stock',
+              desc: 'Warm 2700K architectural lighting with solid white-oak base and touch dimmer.',
+              image: { id: `${id}-p2`, ...WORKSPACE_IMAGES[6] },
+              buyLabel: 'Buy Now',
+              buyHref: '#contact',
+            },
+            {
+              id: nextBlockId('prod'),
+              name: 'Studio Design Monograph',
+              price: '$54.00',
+              compareAtPrice: '',
+              badge: 'Limited',
+              category: 'Print',
+              stock: '12 Left',
+              desc: '240-page linen-bound hardcover featuring residential architecture and spatial studies.',
+              image: { id: `${id}-p3`, ...WORKSPACE_IMAGES[2] },
+              buyLabel: 'Buy Now',
+              buyHref: '#contact',
+            },
+          ],
+        },
+      };
+    case 'shop-featured':
+      return {
+        id,
+        variant,
+        category: 'Shop',
+        label: 'Shop · Product Spotlight',
+        style: { bgColor: '#FAFAFA', textColor: '#0F0F10', accentColor: '#EA580C', paddingY: 52, imageHeight: 360, borderRadius: 12 },
+        data: {
+          badge: 'LIMITED EDITION',
+          name: 'Signature Studio Collection Kit',
+          price: '$199.00',
+          compareAtPrice: '$260.00',
+          stock: 'In Stock · Ships in 24h',
+          desc: 'Everything you need to elevate your home studio. Upload your own product photo, customize specs, and link Buy Now to your Contact page or payment link.',
+          specs: ['Free worldwide shipping', '2-year warranty included', '30-day hassle-free returns'],
+          image: { id: `${id}-feat`, ...WORKSPACE_IMAGES[4] },
+          buyLabel: 'Buy Now',
+          buyHref: '#contact',
+          secondaryLabel: 'Ask a Question',
+          secondaryHref: '#contact',
         },
       };
     case 'htm-raw':

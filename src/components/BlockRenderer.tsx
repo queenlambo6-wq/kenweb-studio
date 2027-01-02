@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BlockButton, BlockInstance, MediaItem, ViewportMode } from '../types/studio';
-import { createButton } from '../data/catalog';
+import { createButton, nextBlockId, WORKSPACE_IMAGES } from '../data/catalog';
 import { IconPickerModal } from './IconPickerModal';
 
 interface EditableTextProps {
@@ -81,6 +81,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
   const st = block.style || {};
   const isCompact = viewport === 'mobile';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [shopCategoryFilter, setShopCategoryFilter] = useState('All');
   const [dragOverBlock, setDragOverBlock] = useState(false);
   const [iconPicker, setIconPicker] = useState<{
     open: boolean;
@@ -271,6 +272,9 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
     }
     if (block.variant === 'ppl-cards' && d.members?.[0]?.image) {
       return { path: 'members.0.image', item: d.members[0].image };
+    }
+    if (block.variant === 'shop-grid' && d.products?.[0]?.image) {
+      return { path: 'products.0.image', item: d.products[0].image };
     }
     return null;
   };
@@ -492,16 +496,44 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             <nav className={`px-gutter-xl grid grid-cols-1 md:grid-cols-3 items-center gap-gutter-md ${maxWidthClass}`}>
               <div className="flex flex-wrap items-center gap-gutter-md font-body text-label-md">
                 {(d.leftLinks || []).map((link: string, idx: number) => (
-                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
-                    {link}
+                  <a
+                    key={idx}
+                    href={resolveNavHref(link)}
+                    onClick={(e) => handleNavClick(e, link)}
+                    className="opacity-85 hover:opacity-100"
+                  >
+                    <EditableText
+                      as="span"
+                      value={link}
+                      onChange={(v) => {
+                        const next = [...d.leftLinks];
+                        next[idx] = v;
+                        setField('leftLinks', next);
+                      }}
+                      previewMode={previewMode}
+                    />
                   </a>
                 ))}
               </div>
               <div className="flex justify-center">{renderBrandLogo(false)}</div>
               <div className="flex flex-wrap items-center justify-end gap-gutter-md font-body text-label-md">
                 {(d.rightLinks || []).map((link: string, idx: number) => (
-                  <a key={idx} href={`#${link.toLowerCase()}`} onClick={(e) => !previewMode && e.preventDefault()} className="opacity-85 hover:opacity-100">
-                    {link}
+                  <a
+                    key={idx}
+                    href={resolveNavHref(link)}
+                    onClick={(e) => handleNavClick(e, link)}
+                    className="opacity-85 hover:opacity-100"
+                  >
+                    <EditableText
+                      as="span"
+                      value={link}
+                      onChange={(v) => {
+                        const next = [...d.rightLinks];
+                        next[idx] = v;
+                        setField('rightLinks', next);
+                      }}
+                      previewMode={previewMode}
+                    />
                   </a>
                 ))}
                 {renderButtonsRow(d.buttons, 'justify-end', true)}
@@ -829,9 +861,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                     }
                   >
                     {c.value ? (
-                      <span className="font-headline text-[32px] font-bold leading-none tabular-nums" style={{ color: accentColor }}>
-                        {c.value}
-                      </span>
+                      <EditableText
+                        as="span"
+                        value={c.value}
+                        onChange={(v) => {
+                          const next = [...cards];
+                          next[idx] = { ...next[idx], value: v };
+                          setField('cards', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-headline text-[32px] font-bold leading-none tabular-nums"
+                        style={{ color: accentColor }}
+                      />
                     ) : c.icon ? (
                       <button
                         type="button"
@@ -1374,6 +1415,413 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
           </div>
         );
 
+      case 'shop-grid': {
+        const products: any[] = d.products || [];
+        const categories = ['All', ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))];
+        const visibleProducts =
+          previewMode && shopCategoryFilter !== 'All'
+            ? products.filter((p) => p.category === shopCategoryFilter)
+            : products;
+
+        const handleAddProduct = () => {
+          const sampleImg = WORKSPACE_IMAGES[products.length % WORKSPACE_IMAGES.length];
+          const newProd = {
+            id: nextBlockId('prod'),
+            name: `New Product ${products.length + 1}`,
+            price: '$49.00',
+            compareAtPrice: '',
+            badge: 'New',
+            category: 'General',
+            stock: 'In Stock',
+            desc: 'Click to edit product description, upload your photo, and customize your Buy Now link.',
+            image: { id: nextBlockId('pimg'), ...sampleImg },
+            buyLabel: 'Buy Now',
+            buyHref: d.defaultBuyHref || '#contact',
+          };
+          setField('products', [...products, newProd]);
+        };
+
+        const handleBuyClick = (e: React.MouseEvent, href?: string) => {
+          const target = href || d.defaultBuyHref || '#contact';
+          if (!previewMode) {
+            e.preventDefault();
+            onSelect(block.id);
+            return;
+          }
+          if (target.endsWith('.html') && onNavigatePage) {
+            e.preventDefault();
+            onNavigatePage(target);
+          }
+        };
+
+        return (
+          <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+              <div className="flex flex-col gap-1">
+                <EditableText
+                  as="span"
+                  value={d.eyebrow || 'ONLINE STORE'}
+                  onChange={(v) => setField('eyebrow', v)}
+                  previewMode={previewMode}
+                  className="font-mono text-mono-sm uppercase tracking-wider"
+                  style={{ color: accentColor }}
+                />
+                <EditableText
+                  as="h2"
+                  value={d.heading || 'Featured Products'}
+                  onChange={(v) => setField('heading', v)}
+                  previewMode={previewMode}
+                  className="font-headline text-[30px] font-bold"
+                />
+                <EditableText
+                  as="p"
+                  value={d.subheading || ''}
+                  onChange={(v) => setField('subheading', v)}
+                  previewMode={previewMode}
+                  className="font-body text-body-md opacity-75 max-w-2xl"
+                />
+              </div>
+
+              {!previewMode ? (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleAddProduct}
+                    style={{ backgroundColor: accentColor }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-white font-body text-label-md font-semibold hover:opacity-90 shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">add_shopping_cart</span>
+                    + Add Product
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(block.id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-outline-variant bg-white text-[#0F0F10] font-body text-label-md hover:border-light-primary"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">inventory_2</span>
+                    Manage Shop
+                  </button>
+                </div>
+              ) : (
+                categories.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setShopCategoryFilter(cat)}
+                        style={shopCategoryFilter === cat ? { backgroundColor: accentColor, color: '#FFFFFF' } : undefined}
+                        className={`px-3 py-1 rounded-full font-body text-label-sm border transition-colors ${
+                          shopCategoryFilter === cat
+                            ? 'border-transparent'
+                            : 'border-[#E4E4E7] bg-white text-[#52525B] hover:border-[#0F0F10]'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )
+              )}
+            </div>
+
+            <div className={`grid grid-cols-1 ${isCompact ? '' : 'sm:grid-cols-2 lg:grid-cols-3'} gap-gutter-lg items-stretch`}>
+              {visibleProducts.map((prod: any) => {
+                const realIdx = products.findIndex((p) => p.id === prod.id);
+                const buyHref = prod.buyHref || d.defaultBuyHref || '#contact';
+                const updateProd = (patch: Record<string, any>) => {
+                  const next = [...products];
+                  next[realIdx] = { ...next[realIdx], ...patch };
+                  setField('products', next);
+                };
+                return (
+                  <article
+                    key={prod.id || realIdx}
+                    className="rounded-xl border border-[#E4E4E7] bg-white text-[#0F0F10] overflow-hidden shadow-sm hover:shadow-lg transition-shadow flex flex-col justify-between group/prod"
+                  >
+                    <div>
+                      <div className="relative overflow-hidden bg-[#F4F4F5]">
+                        <button
+                          type="button"
+                          disabled={previewMode}
+                          onClick={() => onOpenMedia(block.id, `products.${realIdx}.image`, prod.image)}
+                          className="block w-full text-left disabled:cursor-default"
+                        >
+                          <img
+                            src={prod.image?.src}
+                            alt={prod.image?.alt || prod.name}
+                            style={{ height: `${imgHeight}px` }}
+                            className="w-full object-cover group-hover/prod:scale-[1.03] transition-transform duration-300"
+                          />
+                          {!previewMode && (
+                            <span className="absolute bottom-2 left-2 bg-black/75 text-white px-2 py-0.5 rounded font-mono text-[10px]">
+                              Click photo to upload/change
+                            </span>
+                          )}
+                        </button>
+                        {prod.badge && (
+                          <span
+                            style={{ backgroundColor: accentColor }}
+                            className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-white font-mono text-[10px] font-semibold shadow"
+                          >
+                            <EditableText
+                              as="span"
+                              value={prod.badge}
+                              onChange={(v) => updateProd({ badge: v })}
+                              previewMode={previewMode}
+                            />
+                          </span>
+                        )}
+                        {!previewMode && products.length > 1 && (
+                          <button
+                            type="button"
+                            title="Delete product"
+                            onClick={() => setField('products', products.filter((_, i) => i !== realIdx))}
+                            className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/75 text-white hover:bg-red-600 inline-flex items-center justify-center shadow"
+                          >
+                            <span className="material-symbols-outlined text-[15px]">delete</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="p-5 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[#71717A]">
+                          <EditableText
+                            as="span"
+                            value={prod.category || 'Product'}
+                            onChange={(v) => updateProd({ category: v })}
+                            previewMode={previewMode}
+                            className="uppercase tracking-wider"
+                          />
+                          <EditableText
+                            as="span"
+                            value={prod.stock || 'In Stock'}
+                            onChange={(v) => updateProd({ stock: v })}
+                            previewMode={previewMode}
+                            className="text-emerald-600 font-semibold"
+                          />
+                        </div>
+
+                        <EditableText
+                          as="h3"
+                          value={prod.name}
+                          onChange={(v) => updateProd({ name: v })}
+                          previewMode={previewMode}
+                          className="font-headline text-title-md font-bold text-[#0F0F10]"
+                        />
+
+                        <div className="flex items-baseline gap-2">
+                          <EditableText
+                            as="span"
+                            value={prod.price}
+                            onChange={(v) => updateProd({ price: v })}
+                            previewMode={previewMode}
+                            style={{ color: accentColor }}
+                            className="font-headline text-[22px] font-bold tabular-nums"
+                          />
+                          {(prod.compareAtPrice || !previewMode) && (
+                            <EditableText
+                              as="span"
+                              value={prod.compareAtPrice || ''}
+                              onChange={(v) => updateProd({ compareAtPrice: v })}
+                              previewMode={previewMode}
+                              className="font-mono text-[12px] text-[#A1A1AA] line-through"
+                            />
+                          )}
+                        </div>
+
+                        <EditableText
+                          as="p"
+                          value={prod.desc}
+                          onChange={(v) => updateProd({ desc: v })}
+                          previewMode={previewMode}
+                          className="font-body text-body-sm text-[#52525B]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="px-5 pb-5 flex flex-col gap-1.5">
+                      <a
+                        href={buyHref}
+                        target={buyHref.startsWith('http') ? '_blank' : undefined}
+                        rel={buyHref.startsWith('http') ? 'noreferrer' : undefined}
+                        onClick={(e) => handleBuyClick(e, buyHref)}
+                        style={{ backgroundColor: accentColor }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-white font-body text-label-md font-semibold hover:opacity-90 transition-opacity"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">shopping_bag</span>
+                        <EditableText
+                          as="span"
+                          value={prod.buyLabel || 'Buy Now'}
+                          onChange={(v) => updateProd({ buyLabel: v })}
+                          previewMode={previewMode}
+                        />
+                      </a>
+                      {!previewMode && (
+                        <button
+                          type="button"
+                          onClick={() => onSelect(block.id)}
+                          className="text-center font-mono text-[10px] text-[#71717A] hover:text-[#EA580C] truncate"
+                        >
+                          Links to: {buyHref} (click to change)
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
+
+      case 'shop-featured': {
+        const buyHref = d.buyHref || '#contact';
+        const secondaryHref = d.secondaryHref || '#contact';
+        const handleShopLink = (e: React.MouseEvent, target: string) => {
+          if (!previewMode) {
+            e.preventDefault();
+            onSelect(block.id);
+            return;
+          }
+          if (target.endsWith('.html') && onNavigatePage) {
+            e.preventDefault();
+            onNavigatePage(target);
+          }
+        };
+        return (
+          <div className={`px-gutter-xl grid grid-cols-1 ${isCompact ? '' : 'lg:grid-cols-12'} gap-gutter-xl items-center ${maxWidthClass}`}>
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} ${flipped ? 'lg:order-2' : ''}`}>
+              <button
+                type="button"
+                disabled={previewMode}
+                onClick={() => onOpenMedia(block.id, 'image', d.image)}
+                style={{ borderRadius: `${imgRadius}px` }}
+                className="relative block w-full overflow-hidden border border-[#E4E4E7] shadow-lg group/img disabled:cursor-default"
+              >
+                <img
+                  src={d.image?.src}
+                  alt={d.image?.alt || d.name}
+                  style={{ height: `${imgHeight}px` }}
+                  className="w-full object-cover"
+                />
+                {!previewMode && (
+                  <span className="absolute bottom-3 right-3 bg-black/75 text-white px-2.5 py-1 rounded font-mono text-[11px]">
+                    Click to upload product photo
+                  </span>
+                )}
+              </button>
+            </div>
+            <div className={`${isCompact ? '' : 'lg:col-span-6'} flex flex-col gap-gutter-md`}>
+              <EditableText
+                as="span"
+                value={d.badge || 'LIMITED EDITION'}
+                onChange={(v) => setField('badge', v)}
+                previewMode={previewMode}
+                style={{ color: accentColor }}
+                className="font-mono text-mono-sm uppercase tracking-wider font-semibold"
+              />
+              <EditableText
+                as="h2"
+                value={d.name || 'Signature Studio Collection Kit'}
+                onChange={(v) => setField('name', v)}
+                previewMode={previewMode}
+                className="font-headline text-[34px] leading-tight font-bold"
+              />
+              <div className="flex items-baseline gap-3">
+                <EditableText
+                  as="span"
+                  value={d.price || '$199.00'}
+                  onChange={(v) => setField('price', v)}
+                  previewMode={previewMode}
+                  style={{ color: accentColor }}
+                  className="font-headline text-[30px] font-bold tabular-nums"
+                />
+                <EditableText
+                  as="span"
+                  value={d.compareAtPrice || ''}
+                  onChange={(v) => setField('compareAtPrice', v)}
+                  previewMode={previewMode}
+                  className="font-mono text-body-md opacity-50 line-through"
+                />
+                <EditableText
+                  as="span"
+                  value={d.stock || 'In Stock'}
+                  onChange={(v) => setField('stock', v)}
+                  previewMode={previewMode}
+                  className="font-mono text-[12px] text-emerald-600 font-semibold"
+                />
+              </div>
+              <EditableText
+                as="p"
+                value={d.desc || ''}
+                onChange={(v) => setField('desc', v)}
+                previewMode={previewMode}
+                className="font-body text-body-md opacity-80"
+              />
+              <ul className="flex flex-col gap-1.5">
+                {(d.specs || []).map((spec: string, idx: number) => (
+                  <li key={idx} className="flex items-center gap-2 font-body text-body-sm">
+                    <span className="material-symbols-outlined text-[16px]" style={{ color: accentColor }}>
+                      check_circle
+                    </span>
+                    <EditableText
+                      as="span"
+                      value={spec}
+                      onChange={(v) => {
+                        const next = [...(d.specs || [])];
+                        next[idx] = v;
+                        setField('specs', next);
+                      }}
+                      previewMode={previewMode}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <a
+                  href={buyHref}
+                  target={buyHref.startsWith('http') ? '_blank' : undefined}
+                  rel={buyHref.startsWith('http') ? 'noreferrer' : undefined}
+                  onClick={(e) => handleShopLink(e, buyHref)}
+                  style={{ backgroundColor: accentColor }}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg text-white font-body text-label-lg font-semibold hover:opacity-90 shadow"
+                >
+                  <span className="material-symbols-outlined text-[18px]">shopping_bag</span>
+                  <EditableText
+                    as="span"
+                    value={d.buyLabel || 'Buy Now'}
+                    onChange={(v) => setField('buyLabel', v)}
+                    previewMode={previewMode}
+                  />
+                </a>
+                <a
+                  href={secondaryHref}
+                  onClick={(e) => handleShopLink(e, secondaryHref)}
+                  className="inline-flex items-center gap-1.5 px-5 py-3 rounded-lg border border-current/25 font-body text-label-md hover:opacity-80"
+                >
+                  <EditableText
+                    as="span"
+                    value={d.secondaryLabel || 'Ask a Question'}
+                    onChange={(v) => setField('secondaryLabel', v)}
+                    previewMode={previewMode}
+                  />
+                </a>
+              </div>
+              {!previewMode && (
+                <button
+                  type="button"
+                  onClick={() => onSelect(block.id)}
+                  className="self-start font-mono text-[11px] text-[#EA580C] hover:underline"
+                >
+                  Buy Now links to: {buyHref} · Click to edit link
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      }
+
       case 'feat-4col-color':
         return (
           <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
@@ -1416,11 +1864,33 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                           </button>
                         )
                       )}
-                      <h3 className="font-headline text-title-md font-bold">{item.title}</h3>
+                      <EditableText
+                        as="h3"
+                        value={item.title}
+                        onChange={(v) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], title: v };
+                          setField('items', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-headline text-title-md font-bold text-white"
+                      />
                     </div>
-                    <p className="p-5 text-center font-body text-body-sm text-[#52525B]">{item.desc}</p>
+                    <div className="p-5 text-center">
+                      <EditableText
+                        as="p"
+                        value={item.desc}
+                        onChange={(v) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], desc: v };
+                          setField('items', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-body text-body-sm text-[#52525B]"
+                      />
+                    </div>
                   </div>
-                  <div className="px-5 pb-5 flex justify-center">
+                  <div className="px-5 pb-5 flex flex-col items-center gap-1">
                     <a
                       href={item.href || '#contact'}
                       onClick={(e) => {
@@ -1433,8 +1903,26 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       style={{ backgroundColor: accentColor }}
                       className="px-4 py-1.5 rounded text-white font-body text-label-sm hover:opacity-90"
                     >
-                      {item.cta || 'More Details'}
+                      <EditableText
+                        as="span"
+                        value={item.cta || 'More Details'}
+                        onChange={(v) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], cta: v };
+                          setField('items', next);
+                        }}
+                        previewMode={previewMode}
+                      />
                     </a>
+                    {!previewMode && (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(block.id)}
+                        className="font-mono text-[10px] text-[#71717A] hover:text-[#EA580C]"
+                      >
+                        → {item.href || '#contact'}
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
@@ -1446,7 +1934,14 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
         return (
           <div className={`px-gutter-xl flex flex-col gap-gutter-xl ${maxWidthClass}`}>
             <div className="flex flex-col gap-1">
-              <span className="font-mono text-mono-sm uppercase tracking-wider" style={{ color: accentColor }}>{d.eyebrow}</span>
+              <EditableText
+                as="span"
+                value={d.eyebrow || ''}
+                onChange={(v) => setField('eyebrow', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm uppercase tracking-wider"
+                style={{ color: accentColor }}
+              />
               <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-[30px] font-bold text-white" />
             </div>
             <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
@@ -1454,9 +1949,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                 <article key={idx} className="rounded-xl border border-white/10 bg-white/[0.04] p-6 flex flex-col justify-between gap-4 hover:border-white/25 transition-colors">
                   <div className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/10" style={{ color: accentColor }}>
-                        {item.tag}
-                      </span>
+                      <EditableText
+                        as="span"
+                        value={item.tag || ''}
+                        onChange={(v) => {
+                          const next = [...d.items];
+                          next[idx] = { ...next[idx], tag: v };
+                          setField('items', next);
+                        }}
+                        previewMode={previewMode}
+                        className="font-mono text-[10px] px-2 py-0.5 rounded bg-white/10"
+                        style={{ color: accentColor }}
+                      />
                       {item.icon && (
                         <button
                           type="button"
@@ -1475,12 +1979,41 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                         </button>
                       )}
                     </div>
-                    <h3 className="font-headline text-headline-md font-bold text-white">{item.title}</h3>
-                    <p className="font-body text-body-sm text-white/70">{item.desc}</p>
+                    <EditableText
+                      as="h3"
+                      value={item.title}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], title: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-headline-md font-bold text-white"
+                    />
+                    <EditableText
+                      as="p"
+                      value={item.desc}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], desc: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-body text-body-sm text-white/70"
+                    />
                   </div>
-                  <div className="pt-3 border-t border-white/10 font-mono text-title-md font-bold" style={{ color: accentColor }}>
-                    {item.metric}
-                  </div>
+                  <EditableText
+                    as="div"
+                    value={item.metric || ''}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], metric: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="pt-3 border-t border-white/10 font-mono text-title-md font-bold"
+                    style={{ color: accentColor }}
+                  />
                 </article>
               ))}
             </div>
@@ -1675,7 +2208,13 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                 previewMode={previewMode}
                 className="font-headline text-headline-lg"
               />
-              <span className="font-mono text-mono-sm opacity-75">{d.years}</span>
+              <EditableText
+                as="span"
+                value={d.years || ''}
+                onChange={(v) => setField('years', v)}
+                previewMode={previewMode}
+                className="font-mono text-mono-sm opacity-75"
+              />
             </div>
             <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-2'} gap-gutter-lg`}>
               {(d.items || []).map((item: any, idx: number) => (
@@ -1710,7 +2249,17 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       previewMode={previewMode}
                       className="font-headline text-title-md"
                     />
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant">{item.meta}</span>
+                    <EditableText
+                      as="span"
+                      value={item.meta || ''}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], meta: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-mono text-mono-sm text-light-on-surface-variant"
+                    />
                   </figcaption>
                 </figure>
               ))}
@@ -1739,7 +2288,13 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                     previewMode={previewMode}
                     className="font-headline text-title-md"
                   />
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{d.person.role}</p>
+                  <EditableText
+                    as="p"
+                    value={d.person.role}
+                    onChange={(v) => setField('person', { ...d.person, role: v })}
+                    previewMode={previewMode}
+                    className="font-body text-body-sm text-light-on-surface-variant"
+                  />
                 </div>
               </div>
               <EditableText
@@ -1759,9 +2314,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                 } bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex flex-col justify-between gap-gutter-md`}
               >
                 <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-mono text-mono-sm" style={{ color: tier.featured ? accentColor : undefined }}>
-                    {tier.tag}
-                  </span>
+                  <EditableText
+                    as="span"
+                    value={tier.tag || ''}
+                    onChange={(v) => {
+                      const next = [...d.tiers];
+                      next[idx] = { ...next[idx], tag: v };
+                      setField('tiers', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-mono text-mono-sm"
+                    style={{ color: tier.featured ? accentColor : undefined }}
+                  />
                   <EditableText
                     as="h3"
                     value={tier.name}
@@ -1807,7 +2371,16 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
                       : 'inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-md hover:border-light-primary'
                   }
                 >
-                  {tier.cta}
+                  <EditableText
+                    as="span"
+                    value={tier.cta}
+                    onChange={(v) => {
+                      const next = [...d.tiers];
+                      next[idx] = { ...next[idx], cta: v };
+                      setField('tiers', next);
+                    }}
+                    previewMode={previewMode}
+                  />
                 </a>
               </article>
             ))}
@@ -2178,12 +2751,12 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
       case 'art-quote':
         return (
           <div className={`px-gutter-xl max-w-3xl mx-auto flex flex-col gap-gutter-md`}>
-            <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{d.eyebrow}</span>
+            <EditableText as="span" value={d.eyebrow || ''} onChange={(v) => setField('eyebrow', v)} previewMode={previewMode} className="font-mono text-mono-sm" style={{ color: accentColor }} />
             <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-headline-lg" />
             <EditableText as="p" value={d.body} onChange={(v) => setField('body', v)} previewMode={previewMode} className="font-body text-body-lg opacity-80" />
             <blockquote className="border-l-2 pl-gutter-lg py-gutter-xs flex flex-col gap-gutter-xs" style={{ borderColor: accentColor }}>
               <EditableText as="p" value={d.quote} onChange={(v) => setField('quote', v)} previewMode={previewMode} className="font-headline text-headline-md" />
-              <span className="font-mono text-mono-sm opacity-75">{d.author}</span>
+              <EditableText as="span" value={d.author || ''} onChange={(v) => setField('author', v)} previewMode={previewMode} className="font-mono text-mono-sm opacity-75" />
             </blockquote>
           </div>
         );
@@ -2202,7 +2775,7 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             </button>
             <div className="flex items-center justify-between gap-gutter-md">
               <EditableText as="p" value={d.caption} onChange={(v) => setField('caption', v)} previewMode={previewMode} className="font-body text-body-sm opacity-80" />
-              <span className="font-mono text-mono-sm opacity-75 shrink-0">{d.meta}</span>
+              <EditableText as="span" value={d.meta || ''} onChange={(v) => setField('meta', v)} previewMode={previewMode} className="font-mono text-mono-sm opacity-75 shrink-0" />
             </div>
           </div>
         );
@@ -2213,9 +2786,18 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             <EditableText as="h2" value={d.heading} onChange={(v) => setField('heading', v)} previewMode={previewMode} className="font-headline text-title-md" />
             <div className="flex flex-wrap items-center gap-gutter-sm">
               {(d.channels || []).map((ch: string, idx: number) => (
-                <span key={idx} className="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md">
-                  {ch}
-                </span>
+                <EditableText
+                  key={idx}
+                  as="span"
+                  value={ch}
+                  onChange={(v) => {
+                    const next = [...d.channels];
+                    next[idx] = v;
+                    setField('channels', next);
+                  }}
+                  previewMode={previewMode}
+                  className="px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-md"
+                />
               ))}
             </div>
           </div>
@@ -2228,9 +2810,40 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             <div className={`grid grid-cols-1 ${isCompact ? '' : 'md:grid-cols-3'} gap-gutter-lg`}>
               {(d.posts || []).map((post: any, idx: number) => (
                 <article key={idx} className="rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface p-gutter-lg flex flex-col gap-gutter-xs">
-                  <span className="font-mono text-mono-sm" style={{ color: accentColor }}>{post.date}</span>
-                  <h3 className="font-headline text-title-md">{post.title}</h3>
-                  <p className="font-body text-body-sm text-light-on-surface-variant">{post.summary}</p>
+                  <EditableText
+                    as="span"
+                    value={post.date}
+                    onChange={(v) => {
+                      const next = [...d.posts];
+                      next[idx] = { ...next[idx], date: v };
+                      setField('posts', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-mono text-mono-sm"
+                    style={{ color: accentColor }}
+                  />
+                  <EditableText
+                    as="h3"
+                    value={post.title}
+                    onChange={(v) => {
+                      const next = [...d.posts];
+                      next[idx] = { ...next[idx], title: v };
+                      setField('posts', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-headline text-title-md"
+                  />
+                  <EditableText
+                    as="p"
+                    value={post.summary}
+                    onChange={(v) => {
+                      const next = [...d.posts];
+                      next[idx] = { ...next[idx], summary: v };
+                      setField('posts', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-body text-body-sm text-light-on-surface-variant"
+                  />
                 </article>
               ))}
             </div>
@@ -2244,10 +2857,41 @@ export const BlockRenderer: React.FC<BlockRendererProps> = ({
             <div className="flex flex-col divide-y divide-current/15 border-t border-b border-current/15">
               {(d.items || []).map((item: any, idx: number) => (
                 <div key={idx} className="py-gutter-md flex items-start gap-gutter-lg">
-                  <span className="font-mono text-mono-sm pt-0.5" style={{ color: accentColor }}>{item.step}</span>
-                  <div className="flex flex-col gap-gutter-xs">
-                    <h3 className="font-headline text-title-md">{item.title}</h3>
-                    <p className="font-body text-body-md opacity-80">{item.desc}</p>
+                  <EditableText
+                    as="span"
+                    value={item.step}
+                    onChange={(v) => {
+                      const next = [...d.items];
+                      next[idx] = { ...next[idx], step: v };
+                      setField('items', next);
+                    }}
+                    previewMode={previewMode}
+                    className="font-mono text-mono-sm pt-0.5"
+                    style={{ color: accentColor }}
+                  />
+                  <div className="flex flex-col gap-gutter-xs flex-1">
+                    <EditableText
+                      as="h3"
+                      value={item.title}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], title: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-headline text-title-md"
+                    />
+                    <EditableText
+                      as="p"
+                      value={item.desc}
+                      onChange={(v) => {
+                        const next = [...d.items];
+                        next[idx] = { ...next[idx], desc: v };
+                        setField('items', next);
+                      }}
+                      previewMode={previewMode}
+                      className="font-body text-body-md opacity-80"
+                    />
                   </div>
                 </div>
               ))}
