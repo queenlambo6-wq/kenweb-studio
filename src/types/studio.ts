@@ -1,4 +1,4 @@
-export type StudioView = 'builder' | 'templates' | 'assets' | 'blocks' | 'seo' | 'publishing' | 'admin';
+export type StudioView = 'builder' | 'templates' | 'assets' | 'blocks' | 'seo' | 'publishing' | 'admin' | 'about';
 
 export type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 

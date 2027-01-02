@@ -29,6 +29,7 @@ const VIEW_TABS: { id: StudioView; label: string; icon: string }[] = [
   { id: 'blocks', label: 'Blocks', icon: 'widgets' },
   { id: 'seo', label: 'SEO', icon: 'trending_up' },
   { id: 'publishing', label: 'Publish', icon: 'rocket_launch' },
+  { id: 'about', label: 'About', icon: 'favorite' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -66,6 +67,8 @@ export const TopBar: React.FC<TopBarProps> = ({
       ? 'SEO & Plugins'
       : activeView === 'admin'
       ? 'Admin Panel'
+      : activeView === 'about'
+      ? 'About & Dedication'
       : 'Publishing';
 
   return (

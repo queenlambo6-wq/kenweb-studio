@@ -34,6 +34,7 @@ import { AuthModal, AuthMode } from './components/AuthModal';
 import { PageTransitionLoader } from './components/PageTransitionLoader';
 import { StudioTaskbar } from './components/StudioTaskbar';
 import { ProjectsModal } from './components/ProjectsModal';
+import { AboutView } from './components/AboutView';
 
 const STORAGE_PROJECT_KEY = 'kenweb_studio_project_v2';
 const STORAGE_SAVED_PROJECTS_KEY = 'beni_saved_projects_v1';
@@ -182,6 +183,7 @@ export default function App() {
       seo: 'Running Beni SEO Pro...',
       publishing: 'Preparing Publishing Suite...',
       admin: 'Loading Admin Control Panel...',
+      about: 'Opening About & Dedication...',
     };
     setTransitionState({ visible: true, label: customLabel || labels[nextView] });
     window.setTimeout(() => {
@@ -377,6 +379,17 @@ export default function App() {
   };
 
   const handleInstallApp = async () => {
+    const isWindows = typeof navigator !== 'undefined' && /Win/i.test(navigator.userAgent);
+    if (isWindows) {
+      const a = document.createElement('a');
+      a.href = '/downloads/BeniWebBuilder-Setup.exe';
+      a.download = 'BeniWebBuilder-Setup.exe';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showSaveToast('Downloading PC Installer (.exe)...');
+      return;
+    }
     if (deferredInstallPrompt) {
       deferredInstallPrompt.prompt();
       try {
@@ -387,7 +400,7 @@ export default function App() {
       setDeferredInstallPrompt(null);
     } else {
       alert(
-        'To install Beni Web Builder as a desktop app:\n\n1. In Chrome or Edge, click the "Install" icon in the address bar (or Menu → Save and Share → Install Beni Web Builder).\n2. On Windows, you can also run installer/Install-Beni-Web-Builder.bat from the project folder to create Desktop & Start Menu shortcuts.'
+        'To install Beni Web Builder:\n\n1. On Windows PC, download and run BeniWebBuilder-Setup.exe.\n2. In Chrome or Edge, click the Install icon in the address bar.'
       );
     }
   };
@@ -737,6 +750,13 @@ export default function App() {
           currentUser={user}
           currentProject={{ ...project, plugins: project.plugins || DEFAULT_PLUGINS }}
           localAssets={assets}
+        />
+      )}
+
+      {activeView === 'about' && (
+        <AboutView
+          onOpenBuilder={() => navigateWithLoader('builder')}
+          onDownloadInstaller={handleInstallApp}
         />
       )}
 

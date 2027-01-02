@@ -665,8 +665,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenAuth }) => {
         </div>
       </section>
 
-      <footer className="mt-auto border-t border-white/10 bg-[#09090B] py-6 px-gutter-xl text-center font-body text-body-sm text-white/50">
-        © 2027 Beni Web Builder · Visual Website Builder
+      <footer className="mt-auto border-t border-white/10 bg-[#09090B] py-7 px-gutter-xl text-center font-body text-body-sm text-white/60 flex flex-col items-center gap-1.5">
+        <div>
+          © 2027 <strong className="text-white/90">Beni Web Builder</strong> · Owned by{' '}
+          <strong className="text-[#FB923C]">Create For More</strong> · Created by{' '}
+          <strong className="text-white/90">Kenah Pascal</strong>
+        </div>
+        <div className="text-[12px] text-white/45">
+          100% Free Forever — Dedicated with love to <span className="text-[#FDBA74]">Akere Beni Akwen</span>, our inspiration.
+        </div>
       </footer>
     </div>
   );
